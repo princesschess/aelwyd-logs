@@ -1,10 +1,10 @@
 import type { ReactNode } from "react";
 
-export function PageHead({ eyebrow, title, desc, right }: { eyebrow?: string; title: ReactNode; desc?: ReactNode; right?: ReactNode }) {
+export function PageHead({ eyebrow, title, desc, right }: { eyebrow?: ReactNode; title: ReactNode; desc?: ReactNode; right?: ReactNode }) {
   return (
     <header className="page-head">
       <div>
-        {eyebrow && <div className="eyebrow">✦ {eyebrow}</div>}
+        {eyebrow && <div className="eyebrow">{typeof eyebrow === "string" ? `✦ ${eyebrow}` : eyebrow}</div>}
         <h1>{title}</h1>
         {desc && <p>{desc}</p>}
       </div>

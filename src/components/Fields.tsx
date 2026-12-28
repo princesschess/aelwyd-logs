@@ -133,7 +133,7 @@ function FieldInput({ field, value, onChange, type }: { field: FieldDef; value: 
         <input
           className="input"
           value={Array.isArray(v) ? v.join(", ") : String(v)}
-          placeholder="furnace, contractor"
+          placeholder={field.placeholder || "tag1, tag2"}
           onChange={(e) =>
             onChange(
               e.target.value
@@ -359,19 +359,22 @@ export function RecordForm({
         <label>{def.titleLabel}</label>
         <input className="input" autoFocus={!!onCancel} value={String(values.title || "")} onChange={(e) => set("title", e.target.value)} required />
       </div>
-      {fields.map((f) =>
-        f.kind === "bool" ? (
-          <label key={f.key} className="check-field">
-            <FieldInput field={f} value={values[f.key]} onChange={(v) => set(f.key, v)} type={type} /> {f.label}
-          </label>
-        ) : (
-          <div className="field" key={f.key}>
-            <label>{f.label}</label>
-            <FieldInput field={f} value={values[f.key]} onChange={(v) => set(f.key, v)} type={type} />
-            {f.key === "nextDue" && computedDue && <span className="small muted">Will be {prettyDate(computedDue)} ({computedDue})</span>}
-          </div>
-        ),
-      )}
+      <div className={onCancel ? "grid-2" : undefined} style={onCancel ? { gap: "0 14px", alignItems: "start" } : undefined}>
+        {fields.map((f) => {
+          const full = f.kind === "longtext" || (type === "recipe" && (f.key === "ingredients" || f.key === "steps")) || (type === "book" && f.key === "quotes");
+          return f.kind === "bool" ? (
+            <label key={f.key} className="check-field" style={onCancel ? { paddingTop: 28 } : undefined}>
+              <FieldInput field={f} value={values[f.key]} onChange={(v) => set(f.key, v)} type={type} /> {f.label}
+            </label>
+          ) : (
+            <div className="field" key={f.key} style={onCancel && full ? { gridColumn: "1 / -1" } : undefined}>
+              <label>{f.label}</label>
+              <FieldInput field={f} value={values[f.key]} onChange={(v) => set(f.key, v)} type={type} />
+              {f.key === "nextDue" && computedDue && <span className="small muted">Will be {prettyDate(computedDue)} ({computedDue})</span>}
+            </div>
+          );
+        })}
+      </div>
       <div className="row">
         <button className="btn primary block" type="submit">
           {submitLabel || `Save ${def.label.toLowerCase()}`}

@@ -456,6 +456,7 @@ export const TYPES: Record<TypeId, TypeDef> = {
       { key: "owned", label: "Owned copy", kind: "bool" },
       { key: "lentTo", label: "Lent to", kind: "text", placeholder: "Leave blank if on shelf" },
       { key: "isbn", label: "ISBN", kind: "text" },
+      { key: "coverUrl", label: "Cover image URL", kind: "url", placeholder: "https://…" },
       { key: "dateStarted", label: "Start date", kind: "date" },
       { key: "dateFinished", label: "End date / finished", kind: "date" },
       { key: "quotes", label: "Favorite quotes", kind: "longtext" },

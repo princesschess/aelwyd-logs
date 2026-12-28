@@ -181,7 +181,7 @@ export function NewRecordModal() {
   const def = TYPES[nr.type];
   return (
     <div className="overlay modal-wrap" onMouseDown={(e) => e.target === e.currentTarget && closeNew()}>
-      <div className="modal" style={{ padding: 22, maxHeight: "80vh", overflowY: "auto" }}>
+      <div className="modal" style={{ width: "min(720px, 92vw)", padding: 24, maxHeight: "84vh", overflowY: "auto" }}>
         <h2 style={{ fontSize: 20, marginBottom: 14 }}>
           {def.icon} New {def.label.toLowerCase()}
         </h2>

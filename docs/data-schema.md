@@ -313,6 +313,7 @@ Field kinds: `date` = `YYYY-MM-DD`, `time` = `HH:MM`, `money`/`number` = number,
 | `owned` | Owned copy | bool |  |
 | `lentTo` | Lent to | text | Leave blank if on shelf |
 | `isbn` | ISBN | text |  |
+| `coverUrl` | Cover image URL | url | https://… |
 | `dateStarted` | Start date | date |  |
 | `dateFinished` | End date / finished | date |  |
 | `quotes` | Favorite quotes | longtext |  |
