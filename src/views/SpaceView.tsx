@@ -9,8 +9,11 @@ import { AgendaList, RecordRow } from "../components/Rows";
 import { Card, PageHead } from "../components/Page";
 import { MonthCalendar } from "./CalendarView";
 import { ItemView } from "./ItemView";
+import { ProjectView } from "./ProjectView";
 import { FinancesView } from "./FinancesView";
 import { isPartLow } from "../lib/queries";
+import { useState } from "react";
+import { PROJECT_STATUSES, type ProjectStep } from "../lib/schema";
 
 interface TabDef {
   id: string;
@@ -26,7 +29,7 @@ const HOME_TABS: TabDef[] = [
   { id: "calendar", label: "Calendar" },
   { id: "tasks", label: "Tasks", type: "task" },
   { id: "notes", label: "Notes", type: "note" },
-  { id: "history", label: "Home History", type: "project" },
+  { id: "history", label: "Projects & history", type: "project" },
 ];
 
 const AREA_TABS: TabDef[] = [
@@ -39,11 +42,12 @@ const AREA_TABS: TabDef[] = [
   { id: "history", label: "History", type: "log" },
 ];
 
-export function SpaceView({ areaId, tab = "overview", roomId, itemId }: { areaId: string; tab?: string; roomId?: string; itemId?: string }) {
+export function SpaceView({ areaId, tab = "overview", roomId, itemId, projectId }: { areaId: string; tab?: string; roomId?: string; itemId?: string; projectId?: string }) {
   const records = useStore((s) => s.data.records);
   const idx = indexRecords(records);
   const area = idx.get(areaId);
   if (!area) return <p className="empty">This space no longer exists.</p>;
+  if (projectId) return <ProjectView projectId={projectId} areaId={areaId} />;
   if (itemId) return <ItemView itemId={itemId} areaId={areaId} />;
   if (roomId) return <RoomView roomId={roomId} />;
   if (areaId === "area_finances") return <FinancesView areaId={areaId} tab={tab} />;
@@ -76,7 +80,8 @@ export function SpaceView({ areaId, tab = "overview", roomId, itemId }: { areaId
 
       {current.id === "overview" && <Overview areaId={areaId} isHome={isHome} mine={mine} setTab={setTab} />}
       {current.id === "calendar" && <MonthCalendar records={mine} defaults={{ areaId }} />}
-      {current.type && <TypeTab type={current.type} areaId={areaId} mine={mine} isHome={isHome} />}
+      {current.id === "history" && isHome && <ProjectsTab areaId={areaId} mine={mine} />}
+      {current.type && !(current.id === "history" && isHome) && <TypeTab type={current.type} areaId={areaId} mine={mine} isHome={isHome} />}
     </div>
   );
 }
@@ -167,7 +172,13 @@ function Overview({ areaId, isHome, mine, setTab }: { areaId: string; isHome: bo
             ) : (
               <div className="list">
                 {projects.slice(0, 5).map((r) => (
-                  <RecordRow key={r.id} rec={r} />
+                  <div className="list-row" key={r.id}>
+                    <span className="kind-icon">🛠</span>
+                    <div className="main-col title" onClick={() => go({ page: "space", areaId, projectId: r.id })}>
+                      {r.title}
+                    </div>
+                    {r.status ? <span className="chip">{String(r.status)}</span> : null}
+                  </div>
                 ))}
               </div>
             )}
@@ -189,6 +200,170 @@ const ADD_TITLES: Partial<Record<TypeId, string>> = {
   person: "Add person",
   log: "Add history entry",
 };
+
+/** Dedicated Projects & history tab for Home Manager with list/board view, budgets & step progress. */
+function ProjectsTab({ areaId, mine }: { areaId: string; mine: Rec[] }) {
+  const [view, setView] = useState<"list" | "board">("list");
+  const projects = mine.filter((r) => r.type === "project").sort((a, b) => String(b.updatedAt || "").localeCompare(String(a.updatedAt || "")));
+  const logs = mine.filter((r) => r.type === "log" && !r.projectId).sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")));
+  const allLogs = mine.filter((r) => r.type === "log");
+
+  const active = projects.filter((p) => p.status === "in progress").length;
+  const planning = projects.filter((p) => p.status === "idea" || p.status === "planning").length;
+  const done = projects.filter((p) => p.status === "done").length;
+  const totalSpent = projects.reduce((sum, p) => {
+    const exp = allLogs.filter((l) => l.projectId === p.id).reduce((s, l) => s + Number(l.amount || 0), 0);
+    return sum + (exp > 0 ? exp : Number(p.cost || 0));
+  }, 0);
+
+  const projMeta = (p: Rec) => {
+    const steps: ProjectStep[] = Array.isArray(p.steps) ? (p.steps as ProjectStep[]) : [];
+    const doneSteps = steps.filter((s) => s.done).length;
+    const exp = allLogs.filter((l) => l.projectId === p.id).reduce((s, l) => s + Number(l.amount || 0), 0);
+    const spent = exp > 0 ? exp : Number(p.cost || 0);
+    return { steps, doneSteps, spent };
+  };
+
+  return (
+    <>
+      <div className="stats">
+        <div className="card stat" style={{ cursor: "default" }}>
+          <b>{active}</b>
+          <span>In progress</span>
+        </div>
+        <div className="card stat" style={{ cursor: "default" }}>
+          <b>{planning}</b>
+          <span>Ideas & planning</span>
+        </div>
+        <div className="card stat" style={{ cursor: "default" }}>
+          <b>{done}</b>
+          <span>Completed</span>
+        </div>
+        <div className="card stat" style={{ cursor: "default" }}>
+          <b>{totalSpent ? `$${totalSpent.toLocaleString(undefined, { maximumFractionDigits: 0 })}` : "$0"}</b>
+          <span>Project spend</span>
+        </div>
+      </div>
+
+      <div className="row" style={{ marginBottom: 14 }}>
+        <div className="seg">
+          <button className={view === "list" ? "on" : ""} onClick={() => setView("list")}>
+            List
+          </button>
+          <button className={view === "board" ? "on" : ""} onClick={() => setView("board")}>
+            Board
+          </button>
+        </div>
+        <button className="btn primary" style={{ marginLeft: "auto" }} onClick={() => startNew("project", { areaId })}>
+          + New project
+        </button>
+      </div>
+
+      {view === "board" ? (
+        <div className="board" style={{ marginBottom: 20 }}>
+          {PROJECT_STATUSES.map((st) => {
+            const list = projects.filter((p) => String(p.status || "planning") === st);
+            return (
+              <div key={st} className="board-col">
+                <h3>
+                  {st} · {list.length}
+                </h3>
+                {list.map((p) => {
+                  const { steps, doneSteps, spent } = projMeta(p);
+                  return (
+                    <div key={p.id} className="card board-card" onClick={() => go({ page: "space", areaId, projectId: p.id })}>
+                      <div style={{ fontWeight: 600, marginBottom: 6 }}>{p.title}</div>
+                      <div className="row wrap" style={{ gap: 4 }}>
+                        {p.phase ? <span className="chip">{String(p.phase)}</span> : null}
+                        {steps.length > 0 && <span className="chip">{doneSteps}/{steps.length} steps</span>}
+                        {spent > 0 && <span className="chip accent">${spent.toLocaleString()}</span>}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            );
+          })}
+        </div>
+      ) : (
+        <div className="split" style={{ marginBottom: 20 }}>
+          <Card title="Add home project">
+            <RecordForm
+              type="project"
+              hidden={["areaId"]}
+              initial={{ areaId }}
+              onSubmit={(f) => {
+                addRecord("project", { ...f, areaId });
+                toast("Project created");
+              }}
+            />
+          </Card>
+          <Card
+            title="Projects"
+            right={
+              <>
+                <span>{projects.length} total</span>
+                {projects.length > 0 && (
+                  <button className="btn small" onClick={() => printDoc({ kind: "collection", type: "project", ids: projects.map((p) => p.id), title: "Home projects" })}>
+                    Print
+                  </button>
+                )}
+              </>
+            }
+          >
+            {projects.length === 0 ? (
+              <p className="empty">No projects yet. Track renovations, painting, repairs, budgets, steps, and quotes here.</p>
+            ) : (
+              <div className="list">
+                {projects.map((p) => {
+                  const { steps, doneSteps, spent } = projMeta(p);
+                  const budget = Number(p.budget || 0);
+                  return (
+                    <div className="list-row" key={p.id}>
+                      <span className="kind-icon">🛠</span>
+                      <div className="main-col">
+                        <div className="title" onClick={() => go({ page: "space", areaId, projectId: p.id })}>
+                          {p.title}
+                        </div>
+                        <div className="sub">
+                          {p.status ? <span className={`chip ${p.status === "done" ? "ok" : p.status === "in progress" ? "accent" : ""}`}>{String(p.status)}</span> : null}
+                          {p.phase ? <span className="chip">{String(p.phase)}</span> : null}
+                          {steps.length > 0 && <span className="chip">✓ {doneSteps}/{steps.length}</span>}
+                          {budget > 0 && <span className="chip">${spent.toLocaleString()} / ${budget.toLocaleString()}</span>}
+                          {!budget && spent > 0 && <span className="chip">${spent.toLocaleString()}</span>}
+                        </div>
+                      </div>
+                      <button className="btn small" onClick={() => go({ page: "space", areaId, projectId: p.id })}>
+                        Open
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </Card>
+        </div>
+      )}
+
+      {logs.length > 0 && (
+        <Card title="Recent home history log" right={<span>{logs.length} entries</span>}>
+          <div className="list">
+            {logs.slice(0, 15).map((l) => (
+              <div className="list-row" key={l.id}>
+                <span className="kind-icon">🕘</span>
+                <div className="main-col title" onClick={() => openRecord(l.id)}>
+                  {l.title}
+                </div>
+                {l.amount !== undefined ? <span className="chip">${String(l.amount)}</span> : null}
+                <span className="when">{prettyDate(String(l.date || ""))}</span>
+              </div>
+            ))}
+          </div>
+        </Card>
+      )}
+    </>
+  );
+}
 
 function TypeTab({ type, areaId, mine, isHome }: { type: TypeId; areaId: string; mine: Rec[]; isHome: boolean }) {
   const def = TYPES[type];

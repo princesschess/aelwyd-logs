@@ -131,6 +131,7 @@ export function addRecord(type: TypeId, fields: Partial<Rec>): Rec {
   const t = new Date().toISOString();
   const r: Rec = { ...fields, id: newId(type), type, title: (fields.title || "").trim(), createdAt: t, updatedAt: t };
   if (type === "maintenance") fillNextDue(r);
+  if (type === "plant") fillNextWatering(r);
   commit([...state.data.records, r]);
   return r;
 }
@@ -144,6 +145,10 @@ export function updateRecord(id: string, patch: Partial<Rec>) {
       if (r.type === "maintenance" && !("nextDue" in patch) && ("lastDone" in patch || "repeatEvery" in patch || "repeatUnit" in patch)) {
         next.nextDue = undefined;
         fillNextDue(next);
+      }
+      if (r.type === "plant" && !("nextWatering" in patch) && ("lastWatered" in patch || "waterEveryDays" in patch)) {
+        next.nextWatering = undefined;
+        fillNextWatering(next);
       }
       return next;
     }),
@@ -169,6 +174,23 @@ function fillNextDue(r: Rec) {
   if (!r.nextDue && r.lastDone && r.repeatEvery) {
     r.nextDue = addInterval(String(r.lastDone), Number(r.repeatEvery), String(r.repeatUnit || "months"));
   }
+}
+
+function fillNextWatering(r: Rec) {
+  if (!r.nextWatering && r.lastWatered && r.waterEveryDays) {
+    r.nextWatering = addInterval(String(r.lastWatered), Number(r.waterEveryDays), "days");
+  }
+}
+
+/** Waters a plant today: logs it and rolls nextWatering forward. */
+export function waterPlant(id: string, date = today()) {
+  const r = state.data.records.find((x) => x.id === id);
+  if (!r) return;
+  const days = Math.max(1, Number(r.waterEveryDays || 7));
+  const updated: Rec = { ...r, lastWatered: date, nextWatering: addInterval(date, days, "days"), updatedAt: new Date().toISOString() };
+  const log = logEntry(`Watered ${r.title}`, r, date);
+  log.tags = ["plant"];
+  commit([...state.data.records.map((x) => (x.id === id ? updated : x)), log]);
 }
 
 function logEntry(title: string, from: Rec, date: string): Rec {
@@ -261,6 +283,19 @@ export function reopenTask(id: string) {
 
 export function updateSettings(patch: Partial<Settings>) {
   commit(state.data.records, { ...state.data.settings, ...patch });
+}
+
+export function toggleCollapsed(key: string) {
+  const prev = state.data.settings.collapsed || {};
+  updateSettings({ collapsed: { ...prev, [key]: !prev[key] } });
+}
+
+export function toggleAreaHidden(areaId: string) {
+  if (areaId === "area_home") return; // Home is always enabled
+  const set = new Set(state.data.settings.hiddenAreas || []);
+  if (set.has(areaId)) set.delete(areaId);
+  else set.add(areaId);
+  updateSettings({ hiddenAreas: [...set] });
 }
 
 export function replaceAll(data: SaraData) {

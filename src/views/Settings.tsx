@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
-import { THEMES, TYPES, type SaraData, type ThemeId, type TypeId } from "../lib/schema";
-import { addMany, applyLoad, flushSave, getState, replaceAll, updateSettings, useStore } from "../lib/store";
+import { COLLECTION_MODULES, THEMES, TYPES, type SaraData, type ThemeId, type TypeId } from "../lib/schema";
+import { addMany, applyLoad, flushSave, getState, replaceAll, toggleAreaHidden, updateSettings, useStore } from "../lib/store";
+import { areas } from "../lib/queries";
 import { sampleRecords } from "../lib/seed";
 import { today } from "../lib/dates";
 import { MOD, persistence } from "../lib/persist";
@@ -39,10 +40,12 @@ function ThemePicker({ mode, value }: { mode: "light" | "dark"; value: ThemeId }
   );
 }
 
-const CSV_TYPES: TypeId[] = ["item", "part", "maintenance", "bill", "task", "event", "project", "person", "log"];
+const CSV_TYPES: TypeId[] = ["item", "part", "maintenance", "bill", "task", "event", "project", "person", "log", "book", "plant", "recipe", "gift", "trip", "media"];
 
 export function SettingsPage() {
   const settings = useStore((s) => s.data.settings);
+  const records = useStore((s) => s.data.records);
+  const hidden = new Set(settings.hiddenAreas || []);
   const location = useStore((s) => s.location);
   const isDefaultFolder = useStore((s) => s.isDefaultFolder);
   const platform = useStore((s) => s.platform);
@@ -76,6 +79,34 @@ export function SettingsPage() {
           <ThemePicker mode="light" value={settings.lightTheme} />
           <h3 style={{ fontSize: 14, margin: "20px 0 10px" }}>🌙 Dark mode theme</h3>
           <ThemePicker mode="dark" value={settings.darkTheme} />
+        </Card>
+
+        <Card title="Spaces & personal collections">
+          <p className="muted small" style={{ marginTop: 0 }}>
+            Turn off any section you don't use to keep the sidebar calm. Hiding a section never deletes its records.
+          </p>
+          <div className="grid-2" style={{ gap: 10 }}>
+            {areas(records)
+              .filter((a) => a.id !== "area_home")
+              .map((a) => {
+                const on = !hidden.has(a.id);
+                return (
+                  <label key={a.id} className="check-field" style={{ margin: 0, padding: "8px 10px", border: "1px solid var(--border)", borderRadius: "var(--radius-sm)", cursor: "pointer" }}>
+                    <input type="checkbox" checked={on} onChange={() => toggleAreaHidden(a.id)} />
+                    <span>{String(a.icon || "📁")} {a.title}</span>
+                  </label>
+                );
+              })}
+            {COLLECTION_MODULES.map((m) => {
+              const on = !hidden.has(m.id);
+              return (
+                <label key={m.id} className="check-field" style={{ margin: 0, padding: "8px 10px", border: "1px solid var(--border)", borderRadius: "var(--radius-sm)", cursor: "pointer" }}>
+                  <input type="checkbox" checked={on} onChange={() => toggleAreaHidden(m.id)} />
+                  <span>{m.icon} {m.label}</span>
+                </label>
+              );
+            })}
+          </div>
         </Card>
 
         <Card title="Your data & backups">

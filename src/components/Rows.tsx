@@ -1,5 +1,5 @@
 import { TYPES, type Rec } from "../lib/schema";
-import { completeTask, markBillPaid, markMaintenanceDone, reopenBill, reopenTask, useStore } from "../lib/store";
+import { completeTask, markBillPaid, markMaintenanceDone, reopenBill, reopenTask, useStore, waterPlant } from "../lib/store";
 import { daysBetween, prettyDate, today } from "../lib/dates";
 import { areaOf, indexRecords, type AgendaEntry } from "../lib/queries";
 import { openRecord, toast } from "../lib/ui";
@@ -67,6 +67,18 @@ export function DoneButton({ rec }: { rec: Rec }) {
       </button>
     );
   }
+  if (rec.type === "plant") {
+    return (
+      <button
+        className="check square"
+        title="Water today"
+        onClick={() => {
+          waterPlant(rec.id);
+          toast(`Watered ${rec.title}. Next watering updated`);
+        }}
+      />
+    );
+  }
   return null;
 }
 
@@ -84,6 +96,7 @@ export function AgendaList({ entries, showArea = true }: { entries: AgendaEntry[
               <div className="title" onClick={() => openRecord(e.rec.id)}>
                 {e.kind === "maintenance" && "🔧 "}
                 {e.kind === "bill" && "💳 "}
+                {e.kind === "plant" && "🪴 "}
                 {e.rec.title}
                 {e.kind === "bill" && e.rec.amount !== undefined ? <span className="muted"> · ${Number(e.rec.amount).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span> : null}
                 {e.rec.time ? <span className="muted"> · {String(e.rec.time)}</span> : null}

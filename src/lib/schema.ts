@@ -20,7 +20,13 @@ export type TypeId =
   | "project"
   | "note"
   | "person"
-  | "log";
+  | "log"
+  | "book"
+  | "plant"
+  | "recipe"
+  | "gift"
+  | "trip"
+  | "media";
 
 export type FieldKind =
   | "text"
@@ -77,6 +83,10 @@ export interface Settings {
   appearance: Appearance;
   lightTheme: ThemeId;
   darkTheme: ThemeId;
+  /** Area/module ids hidden from the sidebar and Spaces screen (data is kept). */
+  hiddenAreas?: string[];
+  /** Collapsed section keys (e.g. "spaces:rooms", "sidebar:spaces"). */
+  collapsed?: Record<string, boolean>;
 }
 
 export interface SaraData {
@@ -93,6 +103,53 @@ export const SEASONS = ["all year", "spring", "summer", "fall", "winter"];
 export const PART_KINDS = ["consumable", "component"];
 export const PART_STATUSES = ["operational", "worn", "replaced", "missing"];
 export const BILL_CATEGORIES = ["Housing", "Utilities", "Phone & internet", "Insurance", "Subscriptions", "Debt", "Taxes", "Health", "Other"];
+export const BOOK_STATUSES = ["unread", "reading", "finished", "DNF"];
+export const BOOK_FORMATS = ["Hardcover", "Paperback", "E-book", "Audiobook"];
+export const PLANT_LIGHT = ["Direct sun", "Bright indirect", "Medium", "Low light"];
+export const GIFT_STATUSES = ["idea", "bought", "wrapped", "given"];
+export const TRIP_STATUSES = ["wishlist", "planning", "booked", "visited"];
+export const MEDIA_KINDS = ["Movie", "TV show", "Game", "Podcast", "Other"];
+export const MEDIA_STATUSES = ["backlog", "in progress", "finished", "dropped"];
+
+export const PROJECT_STATUSES = ["idea", "planning", "in progress", "on hold", "done"];
+export const PROJECT_PHASES = ["Planning & quotes", "Demolition", "Rough-ins", "Drywall & prep", "Finishes", "Fixtures", "Punch list", "Complete"];
+export const SHOPPING_STATUSES = ["needed", "ordered", "delivered", "bought"] as const;
+export const QUOTE_STATUSES = ["pending", "chosen", "declined"] as const;
+
+export interface ProjectStep {
+  id: string;
+  title: string;
+  done: boolean;
+  phase?: string;
+}
+
+export interface ProjectMaterial {
+  id: string;
+  name: string;
+  spec?: string;
+  qty?: number;
+  unitPrice?: number;
+  store?: string;
+  status: (typeof SHOPPING_STATUSES)[number];
+}
+
+export interface ProjectQuote {
+  id: string;
+  contractor: string;
+  amount: number;
+  includes?: string;
+  status: (typeof QUOTE_STATUSES)[number];
+}
+
+/** Optional personal collection modules (can be toggled on/off in Settings). */
+export const COLLECTION_MODULES: { id: string; type: TypeId; label: string; icon: string; desc: string }[] = [
+  { id: "mod_books", type: "book", label: "Books & library", icon: "📚", desc: "Home library, reading status, shelves & loans" },
+  { id: "mod_plants", type: "plant", label: "Plants & garden", icon: "🪴", desc: "Watering schedules, light needs & care notes" },
+  { id: "mod_recipes", type: "recipe", label: "Recipes", icon: "🍳", desc: "Favorite meals, ingredients & prep times" },
+  { id: "mod_gifts", type: "gift", label: "Gifts & wishlists", icon: "🎁", desc: "Gift ideas, occasions, prices & status" },
+  { id: "mod_travel", type: "trip", label: "Travel & places", icon: "✈️", desc: "Wishlists, trips in progress & memories" },
+  { id: "mod_media", type: "media", label: "Movies, shows & games", icon: "🎬", desc: "Watchlist, backlog, ratings & platforms" },
+];
 
 const area: FieldDef = { key: "areaId", label: "Life area", kind: "ref", refType: "area" };
 const room: FieldDef = { key: "roomId", label: "Room or area", kind: "ref", refType: "room", summary: true };
@@ -258,18 +315,24 @@ export const TYPES: Record<TypeId, TypeDef> = {
   project: {
     id: "project",
     label: "Home project",
-    plural: "Home history",
+    plural: "Projects & history",
     icon: "🛠",
-    titleLabel: "What was done?",
+    titleLabel: "Project name",
     boardBy: "status",
     dateField: "date",
     fields: [
-      { key: "status", label: "Status", kind: "select", options: ["planned", "in progress", "done"], summary: true },
+      { key: "status", label: "Status", kind: "select", options: PROJECT_STATUSES, summary: true },
+      { key: "phase", label: "Phase", kind: "select", options: PROJECT_PHASES, summary: true },
       room,
-      { key: "date", label: "Date", kind: "date", summary: true },
+      { key: "performedBy", label: "Done by", kind: "select", options: ["DIY", "contractor", "both"] },
       person,
-      { key: "materials", label: "Materials or product", kind: "text" },
-      { key: "cost", label: "Cost", kind: "money", summary: true },
+      { key: "startDate", label: "Start date", kind: "date" },
+      { key: "targetDate", label: "Target finish", kind: "date" },
+      { key: "date", label: "Completed date", kind: "date", summary: true },
+      { key: "budget", label: "Budget", kind: "money", summary: true },
+      { key: "cost", label: "Final cost (override)", kind: "money" },
+      { key: "paintCodes", label: "Paint codes & finishes", kind: "text", placeholder: "e.g. SW 7015 Repose Gray, eggshell" },
+      { key: "materials", label: "Materials summary", kind: "text" },
       { ...area, advanced: true },
       notes,
     ],
@@ -317,11 +380,122 @@ export const TYPES: Record<TypeId, TypeDef> = {
       room,
       area,
       { key: "sourceId", label: "Created from", kind: "text", advanced: true },
+      { key: "projectId", label: "Project", kind: "ref", refType: "project", advanced: true },
+    ],
+  },
+  book: {
+    id: "book",
+    label: "Book",
+    plural: "Books",
+    icon: "📚",
+    titleLabel: "Title",
+    boardBy: "status",
+    fields: [
+      { key: "author", label: "Author", kind: "text", summary: true },
+      { key: "series", label: "Series", kind: "text" },
+      { key: "genre", label: "Genre", kind: "text" },
+      { key: "format", label: "Format", kind: "select", options: BOOK_FORMATS },
+      { key: "status", label: "Read status", kind: "select", options: BOOK_STATUSES, summary: true },
+      { key: "rating", label: "Rating (1–5)", kind: "number", summary: true },
+      { key: "shelf", label: "Shelf / location", kind: "text", summary: true, placeholder: "e.g. Living room top shelf" },
+      { key: "lentTo", label: "Lent to", kind: "text", placeholder: "Leave blank if on shelf" },
+      { key: "isbn", label: "ISBN", kind: "text" },
+      { key: "dateFinished", label: "Date finished", kind: "date" },
+      notes,
+    ],
+  },
+  plant: {
+    id: "plant",
+    label: "Plant",
+    plural: "Plants",
+    icon: "🪴",
+    titleLabel: "Plant name",
+    boardBy: "light",
+    dateField: "nextWatering",
+    fields: [
+      room,
+      { key: "light", label: "Light needs", kind: "select", options: PLANT_LIGHT, summary: true },
+      { key: "waterEveryDays", label: "Water every (days)", kind: "number", summary: true },
+      { key: "lastWatered", label: "Last watered", kind: "date" },
+      { key: "nextWatering", label: "Next watering", kind: "date", summary: true, placeholder: "Worked out automatically" },
+      { key: "soil", label: "Soil / fertilizer notes", kind: "text" },
+      notes,
+    ],
+  },
+  recipe: {
+    id: "recipe",
+    label: "Recipe",
+    plural: "Recipes",
+    icon: "🍳",
+    titleLabel: "Recipe name",
+    boardBy: "category",
+    fields: [
+      { key: "category", label: "Category", kind: "select", options: ["Breakfast", "Lunch", "Dinner", "Soup", "Salad", "Side", "Baking", "Dessert", "Drink", "Other"], summary: true },
+      { key: "prepMinutes", label: "Time (minutes)", kind: "number", summary: true },
+      { key: "servings", label: "Servings", kind: "number" },
+      { key: "rating", label: "Rating (1–5)", kind: "number", summary: true },
+      { key: "sourceUrl", label: "Source link", kind: "url" },
+      { key: "ingredients", label: "Ingredients", kind: "longtext" },
+      { key: "steps", label: "Steps", kind: "longtext" },
+      notes,
+    ],
+  },
+  gift: {
+    id: "gift",
+    label: "Gift idea",
+    plural: "Gifts & wishlists",
+    icon: "🎁",
+    titleLabel: "Gift idea",
+    boardBy: "status",
+    dateField: "date",
+    fields: [
+      { key: "recipient", label: "For who?", kind: "text", summary: true },
+      { key: "occasion", label: "Occasion", kind: "text", summary: true, placeholder: "Birthday, holiday, housewarming…" },
+      { key: "status", label: "Status", kind: "select", options: GIFT_STATUSES, summary: true },
+      { key: "price", label: "Price", kind: "money", summary: true },
+      { key: "date", label: "Date needed", kind: "date" },
+      { key: "url", label: "Link", kind: "url" },
+      notes,
+    ],
+  },
+  trip: {
+    id: "trip",
+    label: "Trip / place",
+    plural: "Travel & places",
+    icon: "✈️",
+    titleLabel: "Destination or trip",
+    boardBy: "status",
+    dateField: "startDate",
+    fields: [
+      { key: "status", label: "Status", kind: "select", options: TRIP_STATUSES, summary: true },
+      { key: "startDate", label: "Start date", kind: "date", summary: true },
+      { key: "endDate", label: "End date", kind: "date" },
+      { key: "budget", label: "Budget", kind: "money", summary: true },
+      notes,
+    ],
+  },
+  media: {
+    id: "media",
+    label: "Title",
+    plural: "Movies, shows & games",
+    icon: "🎬",
+    titleLabel: "Title",
+    boardBy: "status",
+    fields: [
+      { key: "kind", label: "Type", kind: "select", options: MEDIA_KINDS, summary: true },
+      { key: "status", label: "Status", kind: "select", options: MEDIA_STATUSES, summary: true },
+      { key: "rating", label: "Rating (1–5)", kind: "number", summary: true },
+      { key: "platform", label: "Where to watch / play", kind: "text", summary: true },
+      { key: "dateFinished", label: "Date finished", kind: "date" },
+      notes,
     ],
   },
 };
 
-export const TYPE_ORDER: TypeId[] = ["task", "maintenance", "bill", "event", "item", "part", "project", "note", "person", "log", "room", "area"];
+export const TYPE_ORDER: TypeId[] = [
+  "task", "maintenance", "bill", "event", "item", "part", "project", "note", "person", "log",
+  "book", "plant", "recipe", "gift", "trip", "media", "room", "area",
+];
 
 export const THEMES: { id: ThemeId; name: string; like: string }[] = [
   { id: "space", name: "Space Glass", like: "Nebula, glass cards, cyan glow" },

@@ -73,6 +73,17 @@ export function RecordDrawer() {
                   Open item page
                 </button>
               )}
+              {rec.type === "project" && (
+                <button
+                  className="btn"
+                  onClick={() => {
+                    closeRecord();
+                    go({ page: "space", areaId: String(rec.areaId || "area_home"), projectId: rec.id });
+                  }}
+                >
+                  Open project page
+                </button>
+              )}
               <button className="btn" onClick={() => printDoc({ kind: "record", id: rec.id })}>
                 Print
               </button>

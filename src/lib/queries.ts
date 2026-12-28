@@ -16,7 +16,7 @@ export function areaOf(r: Rec, idx: Index, depth = 0): string | undefined {
   if (r.type === "area") return r.id;
   if (r.areaId) return String(r.areaId);
   if (depth > 4) return undefined;
-  for (const key of ["roomId", "itemId", "partId"]) {
+  for (const key of ["roomId", "itemId", "partId", "projectId"]) {
     const linked = r[key] ? idx.get(String(r[key])) : undefined;
     if (linked) {
       const a = areaOf(linked, idx, depth + 1);
@@ -43,7 +43,7 @@ export function areas(records: Rec[]): Rec[] {
 
 // ---------- agenda ----------
 
-export type AgendaKind = "task" | "maintenance" | "bill" | "event";
+export type AgendaKind = "task" | "maintenance" | "bill" | "plant" | "event";
 
 export interface AgendaEntry {
   key: string;
@@ -71,6 +71,10 @@ export function agenda(records: Rec[], opts: { from?: string; to?: string; inclu
       if (r.paid) continue;
       date = r.due ? String(r.due) : undefined;
       kind = "bill";
+      if (!date) continue;
+    } else if (r.type === "plant") {
+      date = r.nextWatering ? String(r.nextWatering) : undefined;
+      kind = "plant";
       if (!date) continue;
     } else if (r.type === "event") {
       date = r.date ? String(r.date) : undefined;
@@ -105,7 +109,7 @@ export function roomHealth(records: Rec[], idx: Index, roomId: string) {
 
 // ---------- connections ----------
 
-const REF_KEYS = ["areaId", "roomId", "itemId", "partId", "personId"];
+const REF_KEYS = ["areaId", "roomId", "itemId", "partId", "projectId", "personId"];
 
 /** Everything linked to or from a record, for the "Connected" panel. */
 export function connections(r: Rec, records: Rec[], idx: Index) {

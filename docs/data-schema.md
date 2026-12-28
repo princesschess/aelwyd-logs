@@ -115,16 +115,22 @@ Field kinds: `date` = `YYYY-MM-DD`, `time` = `HH:MM`, `money`/`number` = number,
 
 ## `project`: Home project 🛠
 
-`title` is shown as "What was done?".
+`title` is shown as "Project name".
 
 | field | label | kind | notes |
 |---|---|---|---|
-| `status` | Status | select | one of: `planned`, `in progress`, `done` |
+| `status` | Status | select | one of: `idea`, `planning`, `in progress`, `on hold`, `done` |
+| `phase` | Phase | select | one of: `Planning & quotes`, `Demolition`, `Rough-ins`, `Drywall & prep`, `Finishes`, `Fixtures`, `Punch list`, `Complete` |
 | `roomId` | Room or area | ref | id of a `room` |
-| `date` | Date | date |  |
+| `performedBy` | Done by | select | one of: `DIY`, `contractor`, `both` |
 | `personId` | Contractor / person | ref | id of a `person` |
-| `materials` | Materials or product | text |  |
-| `cost` | Cost | money |  |
+| `startDate` | Start date | date |  |
+| `targetDate` | Target finish | date |  |
+| `date` | Completed date | date |  |
+| `budget` | Budget | money |  |
+| `cost` | Final cost (override) | money |  |
+| `paintCodes` | Paint codes & finishes | text | e.g. SW 7015 Repose Gray, eggshell |
+| `materials` | Materials summary | text |  |
 | `areaId` | Life area | ref | id of a `area` |
 | `notes` | Notes | longtext |  |
 
@@ -164,6 +170,93 @@ Field kinds: `date` = `YYYY-MM-DD`, `time` = `HH:MM`, `money`/`number` = number,
 | `roomId` | Room or area | ref | id of a `room` |
 | `areaId` | Life area | ref | id of a `area` |
 | `sourceId` | Created from | text |  |
+| `projectId` | Project | ref | id of a `project` |
+
+## `book`: Book 📚
+
+`title` is shown as "Title".
+
+| field | label | kind | notes |
+|---|---|---|---|
+| `author` | Author | text |  |
+| `series` | Series | text |  |
+| `genre` | Genre | text |  |
+| `format` | Format | select | one of: `Hardcover`, `Paperback`, `E-book`, `Audiobook` |
+| `status` | Read status | select | one of: `unread`, `reading`, `finished`, `DNF` |
+| `rating` | Rating (1–5) | number |  |
+| `shelf` | Shelf / location | text | e.g. Living room top shelf |
+| `lentTo` | Lent to | text | Leave blank if on shelf |
+| `isbn` | ISBN | text |  |
+| `dateFinished` | Date finished | date |  |
+| `notes` | Notes | longtext |  |
+
+## `plant`: Plant 🪴
+
+`title` is shown as "Plant name".
+
+| field | label | kind | notes |
+|---|---|---|---|
+| `roomId` | Room or area | ref | id of a `room` |
+| `light` | Light needs | select | one of: `Direct sun`, `Bright indirect`, `Medium`, `Low light` |
+| `waterEveryDays` | Water every (days) | number |  |
+| `lastWatered` | Last watered | date |  |
+| `nextWatering` | Next watering | date | Worked out automatically |
+| `soil` | Soil / fertilizer notes | text |  |
+| `notes` | Notes | longtext |  |
+
+## `recipe`: Recipe 🍳
+
+`title` is shown as "Recipe name".
+
+| field | label | kind | notes |
+|---|---|---|---|
+| `category` | Category | select | one of: `Breakfast`, `Lunch`, `Dinner`, `Soup`, `Salad`, `Side`, `Baking`, `Dessert`, `Drink`, `Other` |
+| `prepMinutes` | Time (minutes) | number |  |
+| `servings` | Servings | number |  |
+| `rating` | Rating (1–5) | number |  |
+| `sourceUrl` | Source link | url |  |
+| `ingredients` | Ingredients | longtext |  |
+| `steps` | Steps | longtext |  |
+| `notes` | Notes | longtext |  |
+
+## `gift`: Gift idea 🎁
+
+`title` is shown as "Gift idea".
+
+| field | label | kind | notes |
+|---|---|---|---|
+| `recipient` | For who? | text |  |
+| `occasion` | Occasion | text | Birthday, holiday, housewarming… |
+| `status` | Status | select | one of: `idea`, `bought`, `wrapped`, `given` |
+| `price` | Price | money |  |
+| `date` | Date needed | date |  |
+| `url` | Link | url |  |
+| `notes` | Notes | longtext |  |
+
+## `trip`: Trip / place ✈️
+
+`title` is shown as "Destination or trip".
+
+| field | label | kind | notes |
+|---|---|---|---|
+| `status` | Status | select | one of: `wishlist`, `planning`, `booked`, `visited` |
+| `startDate` | Start date | date |  |
+| `endDate` | End date | date |  |
+| `budget` | Budget | money |  |
+| `notes` | Notes | longtext |  |
+
+## `media`: Title 🎬
+
+`title` is shown as "Title".
+
+| field | label | kind | notes |
+|---|---|---|---|
+| `kind` | Type | select | one of: `Movie`, `TV show`, `Game`, `Podcast`, `Other` |
+| `status` | Status | select | one of: `backlog`, `in progress`, `finished`, `dropped` |
+| `rating` | Rating (1–5) | number |  |
+| `platform` | Where to watch / play | text |  |
+| `dateFinished` | Date finished | date |  |
+| `notes` | Notes | longtext |  |
 
 ## `room`: Room 🚪
 

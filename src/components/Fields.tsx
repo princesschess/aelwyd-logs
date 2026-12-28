@@ -233,6 +233,11 @@ function withDefaults(type: TypeId, initial: Partial<Rec>): Partial<Rec> {
   if (type === "part") Object.assign(base, { kind: "consumable", quantityOnHand: 1, reorderAt: 0 });
   if (type === "bill") Object.assign(base, { repeatEvery: 1, repeatUnit: "months", category: "Utilities" });
   if (type === "task") Object.assign(base, { priority: "normal" });
-  if (type === "project") Object.assign(base, { status: "done" });
+  if (type === "project") Object.assign(base, { status: "planning", phase: "Planning & quotes", performedBy: "DIY" });
+  if (type === "book") Object.assign(base, { status: "unread" });
+  if (type === "plant") Object.assign(base, { waterEveryDays: 7 });
+  if (type === "gift") Object.assign(base, { status: "idea" });
+  if (type === "trip") Object.assign(base, { status: "wishlist" });
+  if (type === "media") Object.assign(base, { kind: "Movie", status: "backlog" });
   return { ...base, ...initial };
 }
