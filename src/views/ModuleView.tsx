@@ -15,6 +15,7 @@ import { RecordForm, SummaryChips } from "../components/Fields";
 import { Card, PageHead } from "../components/Page";
 import { whenClass } from "../components/Rows";
 import { BooksView } from "./BooksView";
+import { PlantsView } from "./PlantsView";
 
 /** Dedicated screens for personal collections: Books, Plants, Recipes, Gifts, Travel, Media. */
 export function ModuleView({ moduleId }: { moduleId: string }) {
@@ -26,6 +27,7 @@ export function ModuleView({ moduleId }: { moduleId: string }) {
 
   if (!mod) return <p className="empty">Module not found.</p>;
   if (mod.type === "book") return <BooksView />;
+  if (mod.type === "plant") return <PlantsView />;
   const def = TYPES[mod.type];
   const all = records.filter((r) => r.type === mod.type);
   const groupKey = def.boardBy;
