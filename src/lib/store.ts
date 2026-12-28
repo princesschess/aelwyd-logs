@@ -193,6 +193,16 @@ export function waterPlant(id: string, date = today()) {
   commit([...state.data.records.map((x) => (x.id === id ? updated : x)), log]);
 }
 
+/** Logs plant fertilization today. */
+export function fertilizePlant(id: string, date = today()) {
+  const r = state.data.records.find((x) => x.id === id);
+  if (!r) return;
+  const updated: Rec = { ...r, lastFertilized: date, updatedAt: new Date().toISOString() };
+  const log = logEntry(`Fertilized ${r.title}`, r, date);
+  log.tags = ["plant", "fertilize"];
+  commit([...state.data.records.map((x) => (x.id === id ? updated : x)), log]);
+}
+
 function logEntry(title: string, from: Rec, date: string): Rec {
   const t = new Date().toISOString();
   return {

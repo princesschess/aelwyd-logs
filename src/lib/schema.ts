@@ -173,6 +173,20 @@ export interface PetWeight {
   weight: number;
 }
 
+export interface TripPackingItem {
+  id: string;
+  name: string;
+  packed: boolean;
+}
+
+export interface TripStop {
+  id: string;
+  day?: string;
+  time?: string;
+  title: string;
+  confirmation?: string;
+}
+
 /** Optional personal collection modules (can be toggled on/off in Settings). */
 export const COLLECTION_MODULES: { id: string; type: TypeId; label: string; icon: string; desc: string }[] = [
   { id: "mod_books", type: "book", label: "Books & library", icon: "📚", desc: "Home library, reading status, shelves & loans" },
@@ -431,11 +445,16 @@ export const TYPES: Record<TypeId, TypeDef> = {
       { key: "genre", label: "Genre", kind: "text" },
       { key: "format", label: "Format", kind: "select", options: BOOK_FORMATS },
       { key: "status", label: "Read status", kind: "select", options: BOOK_STATUSES, summary: true },
+      { key: "pages", label: "Total pages", kind: "number" },
+      { key: "currentPage", label: "Current page", kind: "number" },
       { key: "rating", label: "Rating (1–5)", kind: "number", summary: true },
       { key: "shelf", label: "Shelf / location", kind: "text", summary: true, placeholder: "e.g. Living room top shelf" },
+      { key: "owned", label: "Owned copy", kind: "bool" },
       { key: "lentTo", label: "Lent to", kind: "text", placeholder: "Leave blank if on shelf" },
       { key: "isbn", label: "ISBN", kind: "text" },
+      { key: "dateStarted", label: "Date started", kind: "date", advanced: true },
       { key: "dateFinished", label: "Date finished", kind: "date" },
+      { key: "quotes", label: "Favorite quotes", kind: "longtext", advanced: true },
       notes,
     ],
   },
@@ -453,6 +472,11 @@ export const TYPES: Record<TypeId, TypeDef> = {
       { key: "waterEveryDays", label: "Water every (days)", kind: "number", summary: true },
       { key: "lastWatered", label: "Last watered", kind: "date" },
       { key: "nextWatering", label: "Next watering", kind: "date", summary: true, placeholder: "Worked out automatically" },
+      { key: "fertilizeEveryDays", label: "Fertilize every (days)", kind: "number" },
+      { key: "lastFertilized", label: "Last fertilized", kind: "date", advanced: true },
+      { key: "lastRepotted", label: "Last repotted", kind: "date", advanced: true },
+      { key: "health", label: "Health", kind: "select", options: ["thriving", "ok", "needs care", "pest issue"], summary: true },
+      { key: "potType", label: "Pot type", kind: "text", placeholder: "Terracotta, ceramic, nursery…" },
       { key: "soil", label: "Soil / fertilizer notes", kind: "text" },
       notes,
     ],
@@ -519,8 +543,11 @@ export const TYPES: Record<TypeId, TypeDef> = {
     fields: [
       { key: "kind", label: "Type", kind: "select", options: MEDIA_KINDS, summary: true },
       { key: "status", label: "Status", kind: "select", options: MEDIA_STATUSES, summary: true },
+      { key: "progress", label: "Progress", kind: "text", summary: true, placeholder: "e.g. S2 E4, 18h played" },
+      { key: "year", label: "Year", kind: "number" },
       { key: "rating", label: "Rating (1–5)", kind: "number", summary: true },
       { key: "platform", label: "Where to watch / play", kind: "text", summary: true },
+      { key: "favorite", label: "Favorite", kind: "bool" },
       { key: "dateFinished", label: "Date finished", kind: "date" },
       notes,
     ],

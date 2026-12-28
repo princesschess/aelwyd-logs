@@ -303,11 +303,16 @@ Field kinds: `date` = `YYYY-MM-DD`, `time` = `HH:MM`, `money`/`number` = number,
 | `genre` | Genre | text |  |
 | `format` | Format | select | one of: `Hardcover`, `Paperback`, `E-book`, `Audiobook` |
 | `status` | Read status | select | one of: `unread`, `reading`, `finished`, `DNF` |
+| `pages` | Total pages | number |  |
+| `currentPage` | Current page | number |  |
 | `rating` | Rating (1–5) | number |  |
 | `shelf` | Shelf / location | text | e.g. Living room top shelf |
+| `owned` | Owned copy | bool |  |
 | `lentTo` | Lent to | text | Leave blank if on shelf |
 | `isbn` | ISBN | text |  |
+| `dateStarted` | Date started | date |  |
 | `dateFinished` | Date finished | date |  |
+| `quotes` | Favorite quotes | longtext |  |
 | `notes` | Notes | longtext |  |
 
 ## `plant`: Plant 🪴
@@ -321,6 +326,11 @@ Field kinds: `date` = `YYYY-MM-DD`, `time` = `HH:MM`, `money`/`number` = number,
 | `waterEveryDays` | Water every (days) | number |  |
 | `lastWatered` | Last watered | date |  |
 | `nextWatering` | Next watering | date | Worked out automatically |
+| `fertilizeEveryDays` | Fertilize every (days) | number |  |
+| `lastFertilized` | Last fertilized | date |  |
+| `lastRepotted` | Last repotted | date |  |
+| `health` | Health | select | one of: `thriving`, `ok`, `needs care`, `pest issue` |
+| `potType` | Pot type | text | Terracotta, ceramic, nursery… |
 | `soil` | Soil / fertilizer notes | text |  |
 | `notes` | Notes | longtext |  |
 
@@ -373,8 +383,11 @@ Field kinds: `date` = `YYYY-MM-DD`, `time` = `HH:MM`, `money`/`number` = number,
 |---|---|---|---|
 | `kind` | Type | select | one of: `Movie`, `TV show`, `Game`, `Podcast`, `Other` |
 | `status` | Status | select | one of: `backlog`, `in progress`, `finished`, `dropped` |
+| `progress` | Progress | text | e.g. S2 E4, 18h played |
+| `year` | Year | number |  |
 | `rating` | Rating (1–5) | number |  |
 | `platform` | Where to watch / play | text |  |
+| `favorite` | Favorite | bool |  |
 | `dateFinished` | Date finished | date |  |
 | `notes` | Notes | longtext |  |
 
