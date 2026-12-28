@@ -1,0 +1,139 @@
+# Sara data schema
+
+_Generated from `src/lib/schema.ts` by `npm run docs:schema`. Don't edit by hand._
+
+Every record has: `id` (string, unique), `type`, `title`, `createdAt` and `updatedAt` (ISO timestamps).
+Field kinds: `date` = `YYYY-MM-DD`, `time` = `HH:MM`, `money`/`number` = number, `ref` = id of another record, `tags` = array of strings, `bool` = true/false.
+
+## `task`: Task ✅
+
+`title` is shown as "Task".
+
+| field | label | kind | notes |
+|---|---|---|---|
+| `due` | Due date | date |  |
+| `priority` | Priority | select | one of: `low`, `normal`, `high` |
+| `itemId` | Related item | ref | id of a `item` |
+| `areaId` | Life area | ref | id of a `area` |
+| `repeatEvery` | Repeat every (optional) | number |  |
+| `repeatUnit` | Repeat unit | select | one of: `days`, `weeks`, `months`, `years` |
+| `details` | Details | longtext |  |
+| `done` | Done | bool |  |
+| `doneAt` | Done on | date |  |
+
+## `maintenance`: Maintenance 🔧
+
+`title` is shown as "Item or part name".
+
+| field | label | kind | notes |
+|---|---|---|---|
+| `itemId` | Parent item | ref | id of a `item` |
+| `repeatEvery` | Repeat every | number |  |
+| `repeatUnit` | Repeat unit | select | one of: `days`, `weeks`, `months`, `years` |
+| `lastDone` | Last serviced or replaced | date |  |
+| `nextDue` | Next due date | date | Worked out automatically |
+| `personId` | Contractor / person | ref | id of a `person` |
+| `areaId` | Life area | ref | id of a `area` |
+| `notes` | Notes | longtext |  |
+
+## `event`: Event 📅
+
+`title` is shown as "Event".
+
+| field | label | kind | notes |
+|---|---|---|---|
+| `date` | Date | date |  |
+| `time` | Time | time |  |
+| `location` | Location | text |  |
+| `areaId` | Life area | ref | id of a `area` |
+| `notes` | Notes | longtext |  |
+
+## `item`: Item 📦
+
+`title` is shown as "Item or part name".
+
+| field | label | kind | notes |
+|---|---|---|---|
+| `category` | Category | select | one of: `Appliance`, `System`, `Electronics`, `Furniture`, `Fixture`, `Tool`, `Outdoor`, `Other` |
+| `roomId` | Room or area | ref | id of a `room` |
+| `brand` | Brand | text |  |
+| `model` | Model | text |  |
+| `serial` | Serial number | text |  |
+| `purchaseDate` | Purchase date | date |  |
+| `price` | Price | money |  |
+| `warrantyUntil` | Warranty until | date |  |
+| `manualUrl` | Manual link | url |  |
+| `areaId` | Life area | ref | id of a `area` |
+| `notes` | Notes | longtext |  |
+
+## `project`: Home project 🛠
+
+`title` is shown as "What was done?".
+
+| field | label | kind | notes |
+|---|---|---|---|
+| `status` | Status | select | one of: `planned`, `in progress`, `done` |
+| `roomId` | Room or area | ref | id of a `room` |
+| `date` | Date | date |  |
+| `personId` | Contractor / person | ref | id of a `person` |
+| `materials` | Materials or product | text |  |
+| `cost` | Cost | money |  |
+| `areaId` | Life area | ref | id of a `area` |
+| `notes` | Notes | longtext |  |
+
+## `note`: Note 📝
+
+`title` is shown as "Title".
+
+| field | label | kind | notes |
+|---|---|---|---|
+| `body` | Note | longtext |  |
+| `itemId` | Related item | ref | id of a `item` |
+| `areaId` | Life area | ref | id of a `area` |
+
+## `person`: Person 👷
+
+`title` is shown as "Name".
+
+| field | label | kind | notes |
+|---|---|---|---|
+| `role` | Role | text | Plumber, electrician, vet… |
+| `phone` | Phone | text |  |
+| `email` | Email | text |  |
+| `website` | Website | url |  |
+| `areaId` | Life area | ref | id of a `area` |
+| `notes` | Notes | longtext |  |
+
+## `log`: Timeline entry 🕘
+
+`title` is shown as "What happened?".
+
+| field | label | kind | notes |
+|---|---|---|---|
+| `date` | Date | date |  |
+| `amount` | Amount | money |  |
+| `tags` | Tags | tags |  |
+| `itemId` | Related item | ref | id of a `item` |
+| `roomId` | Room or area | ref | id of a `room` |
+| `areaId` | Life area | ref | id of a `area` |
+| `sourceId` | Created from | text |  |
+
+## `room`: Room 🚪
+
+`title` is shown as "Room name".
+
+| field | label | kind | notes |
+|---|---|---|---|
+| `icon` | Icon (emoji) | text | 🛋 |
+| `areaId` | Belongs to | ref | id of a `area` |
+| `notes` | Notes | longtext |  |
+
+## `area`: Life area 🧭
+
+`title` is shown as "Name".
+
+| field | label | kind | notes |
+|---|---|---|---|
+| `icon` | Icon (emoji) | text | 🏠 |
+| `description` | Description | text |  |
+| `order` | Order | number |  |
