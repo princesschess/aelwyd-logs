@@ -86,11 +86,14 @@ export interface Rec {
 
 export type Appearance = "system" | "light" | "dark";
 export type ThemeId = "space" | "apple" | "cozy" | "pastel" | "sleek" | "paper";
+export type TodayLayout = "bento" | "briefing" | "hub";
 
 export interface Settings {
   appearance: Appearance;
   lightTheme: ThemeId;
   darkTheme: ThemeId;
+  /** Preferred layout for the Today (Home) screen. Defaults to "bento". */
+  todayLayout?: TodayLayout;
   /** Area/module ids hidden from the sidebar and Spaces screen (data is kept). */
   hiddenAreas?: string[];
   /** Collapsed section keys (e.g. "spaces:rooms", "sidebar:spaces"). */
@@ -115,9 +118,9 @@ export const BOOK_STATUSES = ["unread", "reading", "finished", "DNF"];
 export const BOOK_FORMATS = ["Hardcover", "Paperback", "E-book", "Audiobook"];
 export const BOOK_PACES = ["slow", "medium", "fast"];
 export const PLANT_LIGHT = ["Direct sun", "Bright indirect", "Medium", "Low light"];
-export const GIFT_STATUSES = ["idea", "bought", "wrapped", "given"];
+export const GIFT_STATUSES = ["idea", "bought", "shipping", "wrapped", "given"];
 export const TRIP_STATUSES = ["wishlist", "planning", "booked", "visited"];
-export const MEDIA_KINDS = ["Movie", "TV show", "Game", "Podcast", "Other"];
+export const MEDIA_KINDS = ["Movie", "TV show", "Game", "Music", "Podcast", "Other"];
 export const MEDIA_STATUSES = ["backlog", "in progress", "finished", "dropped"];
 export const GROCERY_AISLES = ["Produce", "Dairy & eggs", "Meat & seafood", "Bakery", "Pantry", "Frozen", "Drinks", "Household", "Other"];
 export const GOAL_STATUSES = ["active", "paused", "achieved"];
@@ -178,14 +181,36 @@ export interface TripPackingItem {
   id: string;
   name: string;
   packed: boolean;
+  category?: string;
 }
 
 export interface TripStop {
   id: string;
   day?: string;
   time?: string;
+  kind?: string;
   title: string;
+  location?: string;
   confirmation?: string;
+  cost?: number;
+  notes?: string;
+}
+
+export interface TripPlace {
+  id: string;
+  name: string;
+  category?: string;
+  location?: string;
+  notes?: string;
+  visited?: boolean;
+}
+
+export interface TripExpense {
+  id: string;
+  title: string;
+  amount: number;
+  category?: string;
+  date?: string;
 }
 
 /** Optional personal collection modules (can be toggled on/off in Settings). */
@@ -195,7 +220,7 @@ export const COLLECTION_MODULES: { id: string; type: TypeId; label: string; icon
   { id: "mod_recipes", type: "recipe", label: "Recipes", icon: "🍳", desc: "Favorite meals, ingredients & prep times" },
   { id: "mod_gifts", type: "gift", label: "Gifts & wishlists", icon: "🎁", desc: "Gift ideas, occasions, prices & status" },
   { id: "mod_travel", type: "trip", label: "Travel & places", icon: "✈️", desc: "Wishlists, trips in progress & memories" },
-  { id: "mod_media", type: "media", label: "Movies, shows & games", icon: "🎬", desc: "Watchlist, backlog, ratings & platforms" },
+  { id: "mod_media", type: "media", label: "Media library", icon: "🎬", desc: "Movies, TV shows, games, music & podcasts" },
 ];
 
 const area: FieldDef = { key: "areaId", label: "Life area", kind: "ref", refType: "area" };
@@ -514,7 +539,9 @@ export const TYPES: Record<TypeId, TypeDef> = {
     dateField: "date",
     fields: [
       { key: "recipient", label: "For who?", kind: "text", summary: true },
+      { key: "group", label: "Group", kind: "select", options: ["Family", "Friends", "Co-workers", "Other"] },
       { key: "occasion", label: "Occasion", kind: "text", summary: true, placeholder: "Birthday, holiday, housewarming…" },
+      { key: "store", label: "Store", kind: "text", summary: true, placeholder: "Amazon, Target, Etsy…" },
       { key: "status", label: "Status", kind: "select", options: GIFT_STATUSES, summary: true },
       { key: "price", label: "Price", kind: "money", summary: true },
       { key: "date", label: "Date needed", kind: "date" },
@@ -532,6 +559,7 @@ export const TYPES: Record<TypeId, TypeDef> = {
     dateField: "startDate",
     fields: [
       { key: "status", label: "Status", kind: "select", options: TRIP_STATUSES, summary: true },
+      { key: "region", label: "Region / country", kind: "text", summary: true, placeholder: "e.g. Pacific Northwest, Japan" },
       { key: "startDate", label: "Start date", kind: "date", summary: true },
       { key: "endDate", label: "End date", kind: "date" },
       { key: "budget", label: "Budget", kind: "money", summary: true },
@@ -547,11 +575,14 @@ export const TYPES: Record<TypeId, TypeDef> = {
     boardBy: "status",
     fields: [
       { key: "kind", label: "Type", kind: "select", options: MEDIA_KINDS, summary: true },
+      { key: "creator", label: "Artist / director / studio", kind: "text", summary: true },
       { key: "status", label: "Status", kind: "select", options: MEDIA_STATUSES, summary: true },
       { key: "progress", label: "Progress", kind: "text", summary: true, placeholder: "e.g. S2 E4, 18h played" },
+      { key: "genre", label: "Genre", kind: "text" },
       { key: "year", label: "Year", kind: "number" },
-      { key: "rating", label: "Rating (1–5)", kind: "number", summary: true },
-      { key: "platform", label: "Where to watch / play", kind: "text", summary: true },
+      { key: "rating", label: "Rating (0–5)", kind: "number", summary: true, placeholder: "e.g. 4, 4.5" },
+      { key: "platform", label: "Where to watch / play / listen", kind: "text", summary: true },
+      { key: "coverUrl", label: "Poster / cover URL", kind: "url", placeholder: "https://…" },
       { key: "favorite", label: "Favorite", kind: "bool" },
       { key: "dateFinished", label: "Date finished", kind: "date" },
       notes,

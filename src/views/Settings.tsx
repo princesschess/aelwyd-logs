@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { COLLECTION_MODULES, THEMES, TYPES, type SaraData, type ThemeId, type TypeId } from "../lib/schema";
+import { COLLECTION_MODULES, THEMES, TYPES, type SaraData, type ThemeId, type TodayLayout, type TypeId } from "../lib/schema";
 import { addMany, applyLoad, flushSave, getState, replaceAll, toggleAreaHidden, updateSettings, useStore } from "../lib/store";
 import { areas } from "../lib/queries";
 import { sampleRecords } from "../lib/seed";
@@ -83,6 +83,36 @@ export function SettingsPage() {
           <ThemePicker mode="light" value={settings.lightTheme} />
           <h3 style={{ fontSize: 14, margin: "20px 0 10px" }}>🌙 Dark mode theme</h3>
           <ThemePicker mode="dark" value={settings.darkTheme} />
+
+          <h3 style={{ fontSize: 14, margin: "22px 0 8px" }}>☀️ Home (Today) screen layout</h3>
+          <p className="muted small" style={{ margin: "0 0 10px" }}>
+            Choose how your Today screen greets you. You can switch anytime.
+          </p>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))", gap: 10 }}>
+            {(
+              [
+                { id: "bento", name: "Hearth Bento", desc: "Stats, agenda, quick actions, and Right now cards" },
+                { id: "briefing", name: "Morning Briefing", desc: "Calm centered focus with meals, reading & travel" },
+                { id: "hub", name: "Quick-Launch Hub", desc: "Icon + count tiles for every space & collection" },
+              ] as { id: TodayLayout; name: string; desc: string }[]
+            ).map((opt) => {
+              const selected = (settings.todayLayout || "bento") === opt.id;
+              return (
+                <button
+                  key={opt.id}
+                  className={`theme-card ${selected ? "selected" : ""}`}
+                  style={{ textAlign: "left", padding: "12px 14px" }}
+                  onClick={() => {
+                    updateSettings({ todayLayout: opt.id });
+                    toast(`Home screen set to ${opt.name}`);
+                  }}
+                >
+                  <div style={{ fontWeight: 700, fontSize: 13, marginBottom: 2 }}>{opt.name}</div>
+                  <div className="small muted" style={{ lineHeight: 1.35 }}>{opt.desc}</div>
+                </button>
+              );
+            })}
+          </div>
         </Card>
 
         <Card title="Spaces & personal collections">

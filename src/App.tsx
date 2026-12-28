@@ -76,6 +76,9 @@ export default function App() {
       } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "p") {
         e.preventDefault();
         printCurrent();
+      } else if ((e.metaKey || e.ctrlKey) && e.key === "\\") {
+        e.preventDefault();
+        toggleCollapsed("sidebar:hidden");
       } else if ((e.metaKey || e.ctrlKey) && /^[1-5]$/.test(e.key)) {
         e.preventDefault();
         go(NAV[Number(e.key) - 1].route);
@@ -93,12 +96,13 @@ export default function App() {
   const t = today();
   const due = agenda(records).filter((e) => e.overdue || e.date === t);
 
+  const sidebarHidden = Boolean(collapsed["sidebar:hidden"]);
   const statusText =
     status === "loading" ? "Loading…" : status === "saving" ? "Saving…" : status === "error" ? "Couldn't save" : persistence.kind === "file" ? "Saved on this device" : "Saved in browser";
 
   return (
     <>
-      <div className="app">
+      <div className={`app ${sidebarHidden ? "sidebar-hidden" : ""}`}>
         <aside className="sidebar">
           <div className="brand" data-tauri-drag-region>
             <img className="brand-mark" src="/icon.png" alt="" style={{ objectFit: "cover", padding: 0 }} /> The Aelwyd Logs
@@ -164,6 +168,13 @@ export default function App() {
 
         <div className="main">
           <div className="topbar" data-tauri-drag-region>
+            <button
+              className="icon-btn"
+              title={`${sidebarHidden ? "Show" : "Hide"} sidebar (${MOD}\\)`}
+              onClick={() => toggleCollapsed("sidebar:hidden")}
+            >
+              {sidebarHidden ? "☰" : "◧"}
+            </button>
             <button className="quick-btn" onClick={() => openCapture()}>
               <span>＋</span> Quick add… <kbd>{MOD}K</kbd>
             </button>

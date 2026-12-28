@@ -360,8 +360,10 @@ Field kinds: `date` = `YYYY-MM-DD`, `time` = `HH:MM`, `money`/`number` = number,
 | field | label | kind | notes |
 |---|---|---|---|
 | `recipient` | For who? | text |  |
+| `group` | Group | select | one of: `Family`, `Friends`, `Co-workers`, `Other` |
 | `occasion` | Occasion | text | Birthday, holiday, housewarming… |
-| `status` | Status | select | one of: `idea`, `bought`, `wrapped`, `given` |
+| `store` | Store | text | Amazon, Target, Etsy… |
+| `status` | Status | select | one of: `idea`, `bought`, `shipping`, `wrapped`, `given` |
 | `price` | Price | money |  |
 | `date` | Date needed | date |  |
 | `url` | Link | url |  |
@@ -374,6 +376,7 @@ Field kinds: `date` = `YYYY-MM-DD`, `time` = `HH:MM`, `money`/`number` = number,
 | field | label | kind | notes |
 |---|---|---|---|
 | `status` | Status | select | one of: `wishlist`, `planning`, `booked`, `visited` |
+| `region` | Region / country | text | e.g. Pacific Northwest, Japan |
 | `startDate` | Start date | date |  |
 | `endDate` | End date | date |  |
 | `budget` | Budget | money |  |
@@ -385,12 +388,15 @@ Field kinds: `date` = `YYYY-MM-DD`, `time` = `HH:MM`, `money`/`number` = number,
 
 | field | label | kind | notes |
 |---|---|---|---|
-| `kind` | Type | select | one of: `Movie`, `TV show`, `Game`, `Podcast`, `Other` |
+| `kind` | Type | select | one of: `Movie`, `TV show`, `Game`, `Music`, `Podcast`, `Other` |
+| `creator` | Artist / director / studio | text |  |
 | `status` | Status | select | one of: `backlog`, `in progress`, `finished`, `dropped` |
 | `progress` | Progress | text | e.g. S2 E4, 18h played |
+| `genre` | Genre | text |  |
 | `year` | Year | number |  |
-| `rating` | Rating (1–5) | number |  |
-| `platform` | Where to watch / play | text |  |
+| `rating` | Rating (0–5) | number | e.g. 4, 4.5 |
+| `platform` | Where to watch / play / listen | text |  |
+| `coverUrl` | Poster / cover URL | url | https://… |
 | `favorite` | Favorite | bool |  |
 | `dateFinished` | Date finished | date |  |
 | `notes` | Notes | longtext |  |

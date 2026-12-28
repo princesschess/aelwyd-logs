@@ -1,14 +1,6 @@
-import { useState, type FormEvent } from "react";
-import {
-  COLLECTION_MODULES,
-  GIFT_STATUSES,
-  TYPES,
-  type Rec,
-  type TripPackingItem,
-  type TripStop,
-} from "../lib/schema";
+import { useState } from "react";
+import { COLLECTION_MODULES, GIFT_STATUSES, TYPES, type Rec } from "../lib/schema";
 import { addRecord, fertilizePlant, sendIngredientsToGroceries, updateRecord, useStore, waterPlant } from "../lib/store";
-import { newId } from "../lib/seed";
 import { daysBetween, prettyDate, today } from "../lib/dates";
 import { openRecord, printDoc, startNew, toast } from "../lib/ui";
 import { RecordForm, SummaryChips } from "../components/Fields";
@@ -16,6 +8,9 @@ import { Card, PageHead } from "../components/Page";
 import { whenClass } from "../components/Rows";
 import { BooksView } from "./BooksView";
 import { PlantsView } from "./PlantsView";
+import { GiftsView } from "./GiftsView";
+import { TripsView } from "./TripsView";
+import { MediaView } from "./MediaView";
 
 /** Dedicated screens for personal collections: Books, Plants, Recipes, Gifts, Travel, Media. */
 export function ModuleView({ moduleId }: { moduleId: string }) {
@@ -28,12 +23,15 @@ export function ModuleView({ moduleId }: { moduleId: string }) {
   if (!mod) return <p className="empty">Module not found.</p>;
   if (mod.type === "book") return <BooksView />;
   if (mod.type === "plant") return <PlantsView />;
+  if (mod.type === "gift") return <GiftsView />;
+  if (mod.type === "trip") return <TripsView />;
+  if (mod.type === "media") return <MediaView />;
   const def = TYPES[mod.type];
   const all = records.filter((r) => r.type === mod.type);
   const groupKey = def.boardBy;
   const groupField = groupKey ? def.fields.find((f) => f.key === groupKey) : undefined;
   const groupOptions = groupField?.options || [];
-  const hasBoard = mod.type === "gift" || mod.type === "trip" || mod.type === "media";
+  const hasBoard = false;
 
   const filtered = all
     .filter((r) => filter === "all" || (groupKey && String(r[groupKey] || "") === filter))
@@ -113,10 +111,7 @@ export function ModuleView({ moduleId }: { moduleId: string }) {
             />
           </Card>
 
-          {mod.type === "trip" ? (
-            <TripsList trips={filtered} q={q} setQ={setQ} filter={filter} setFilter={setFilter} groupOptions={groupOptions} all={all} groupKey={groupKey!} />
-          ) : (
-            <Card
+          <Card
               title={`Saved ${def.plural.toLowerCase()}`}
               right={
                 <>
@@ -162,7 +157,6 @@ export function ModuleView({ moduleId }: { moduleId: string }) {
                 </div>
               )}
             </Card>
-          )}
         </div>
       )}
     </div>
@@ -271,119 +265,6 @@ function ModuleRow({ rec, icon }: { rec: Rec; icon: string }) {
         )}
         {nextWater && <span className={`when ${whenClass(nextWater)}`}>{prettyDate(nextWater)}</span>}
       </div>
-    </div>
-  );
-}
-
-// ---------- Travel trips with packing list & itinerary ----------
-
-function TripsList({
-  trips,
-  q,
-  setQ,
-  filter,
-  setFilter,
-  groupOptions,
-  all,
-  groupKey,
-}: {
-  trips: Rec[];
-  q: string;
-  setQ: (v: string) => void;
-  filter: string;
-  setFilter: (v: string) => void;
-  groupOptions: string[];
-  all: Rec[];
-  groupKey: string;
-}) {
-  const [packText, setPackText] = useState<Record<string, string>>({});
-  const [stopTitle, setStopTitle] = useState<Record<string, string>>({});
-  const [stopConf, setStopConf] = useState<Record<string, string>>({});
-
-  return (
-    <div className="stack">
-      <div className="row wrap">
-        <input className="input" placeholder="Search trips…" value={q} onChange={(e) => setQ(e.target.value)} style={{ flex: 1, minWidth: 160 }} />
-        <select className="input" value={filter} onChange={(e) => setFilter(e.target.value)} style={{ width: 170 }}>
-          <option value="all">All ({all.length})</option>
-          {groupOptions.map((o) => (
-            <option key={o} value={o}>{o[0].toUpperCase() + o.slice(1)} ({all.filter((r) => String(r[groupKey] || "") === o).length})</option>
-          ))}
-        </select>
-      </div>
-      {trips.length === 0 && (
-        <Card title="Trips & places">
-          <p className="empty">Add a trip or dream destination on the left to track its packing list, itinerary, confirmations, and budget.</p>
-        </Card>
-      )}
-      {trips.map((trip) => {
-        const packing: TripPackingItem[] = Array.isArray(trip.packingList) ? (trip.packingList as TripPackingItem[]) : [];
-        const stops: TripStop[] = Array.isArray(trip.itinerary) ? (trip.itinerary as TripStop[]) : [];
-        const packedCount = packing.filter((p) => p.packed).length;
-        const addPack = (e: FormEvent) => {
-          e.preventDefault();
-          const name = (packText[trip.id] || "").trim();
-          if (!name) return;
-          updateRecord(trip.id, { packingList: [...packing, { id: newId("pk"), name, packed: false }] });
-          setPackText((p) => ({ ...p, [trip.id]: "" }));
-        };
-        const addStop = (e: FormEvent) => {
-          e.preventDefault();
-          const title = (stopTitle[trip.id] || "").trim();
-          if (!title) return;
-          updateRecord(trip.id, { itinerary: [...stops, { id: newId("it"), title, confirmation: (stopConf[trip.id] || "").trim() || undefined }] });
-          setStopTitle((p) => ({ ...p, [trip.id]: "" }));
-          setStopConf((p) => ({ ...p, [trip.id]: "" }));
-        };
-        return (
-          <Card key={trip.id} title={`✈️ ${trip.title}`} right={<button className="btn small" onClick={() => openRecord(trip.id, true)}>Edit</button>}>
-            <div className="row wrap" style={{ gap: 6, marginBottom: 10 }}>
-              {trip.status ? <span className={`chip ${trip.status === "booked" ? "accent" : trip.status === "visited" ? "ok" : ""}`}>{String(trip.status)}</span> : null}
-              {trip.startDate ? <span className="chip">{prettyDate(String(trip.startDate))}{trip.endDate ? ` – ${prettyDate(String(trip.endDate))}` : ""}</span> : null}
-              {trip.budget ? <span className="chip">${Number(trip.budget).toLocaleString()}</span> : null}
-            </div>
-
-            <div className="group-label" style={{ marginTop: 6 }}>Itinerary & confirmations</div>
-            {stops.length > 0 && (
-              <div className="list" style={{ marginBottom: 6 }}>
-                {stops.map((s) => (
-                  <div className="list-row" key={s.id} style={{ padding: "4px 2px" }}>
-                    <div className="main-col small">
-                      <b>{s.title}</b>
-                      {s.confirmation && <span className="muted"> · Conf #{s.confirmation}</span>}
-                    </div>
-                    <button className="btn ghost small" onClick={() => updateRecord(trip.id, { itinerary: stops.filter((x) => x.id !== s.id) })}>✕</button>
-                  </div>
-                ))}
-              </div>
-            )}
-            <form className="row wrap" onSubmit={addStop} style={{ gap: 6, marginBottom: 12 }}>
-              <input className="input" style={{ flex: 2, minWidth: 140, padding: "5px 8px", fontSize: 12 }} placeholder="Flight, hotel, museum, dinner…" value={stopTitle[trip.id] || ""} onChange={(e) => setStopTitle((p) => ({ ...p, [trip.id]: e.target.value }))} />
-              <input className="input" style={{ flex: 1, minWidth: 100, padding: "5px 8px", fontSize: 12 }} placeholder="Conf #" value={stopConf[trip.id] || ""} onChange={(e) => setStopConf((p) => ({ ...p, [trip.id]: e.target.value }))} />
-              <button className="btn small" type="submit">+ Add</button>
-            </form>
-
-            <div className="group-label">Packing list ({packedCount}/{packing.length})</div>
-            {packing.map((pk) => (
-              <div className="row" key={pk.id} style={{ gap: 8, padding: "3px 0" }}>
-                <button
-                  className={`check square ${pk.packed ? "done" : ""}`}
-                  style={{ width: 16, height: 16, fontSize: 11 }}
-                  onClick={() => updateRecord(trip.id, { packingList: packing.map((x) => (x.id === pk.id ? { ...x, packed: !x.packed } : x)) })}
-                >
-                  {pk.packed ? "✓" : ""}
-                </button>
-                <span className="small" style={pk.packed ? { textDecoration: "line-through", opacity: 0.55 } : undefined}>{pk.name}</span>
-                <button className="btn ghost small" style={{ marginLeft: "auto" }} onClick={() => updateRecord(trip.id, { packingList: packing.filter((x) => x.id !== pk.id) })}>✕</button>
-              </div>
-            ))}
-            <form className="row" onSubmit={addPack} style={{ gap: 6, marginTop: 6 }}>
-              <input className="input" style={{ padding: "5px 8px", fontSize: 12 }} placeholder="Add packing item (e.g. Passport, charger)…" value={packText[trip.id] || ""} onChange={(e) => setPackText((p) => ({ ...p, [trip.id]: e.target.value }))} />
-              <button className="btn small" type="submit">+</button>
-            </form>
-          </Card>
-        );
-      })}
     </div>
   );
 }
