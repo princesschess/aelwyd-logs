@@ -14,6 +14,7 @@ import { openRecord, printDoc, startNew, toast } from "../lib/ui";
 import { RecordForm, SummaryChips } from "../components/Fields";
 import { Card, PageHead } from "../components/Page";
 import { whenClass } from "../components/Rows";
+import { BooksView } from "./BooksView";
 
 /** Dedicated screens for personal collections: Books, Plants, Recipes, Gifts, Travel, Media. */
 export function ModuleView({ moduleId }: { moduleId: string }) {
@@ -24,12 +25,13 @@ export function ModuleView({ moduleId }: { moduleId: string }) {
   const [view, setView] = useState<"list" | "board">("list");
 
   if (!mod) return <p className="empty">Module not found.</p>;
+  if (mod.type === "book") return <BooksView />;
   const def = TYPES[mod.type];
   const all = records.filter((r) => r.type === mod.type);
   const groupKey = def.boardBy;
   const groupField = groupKey ? def.fields.find((f) => f.key === groupKey) : undefined;
   const groupOptions = groupField?.options || [];
-  const hasBoard = mod.type === "book" || mod.type === "gift" || mod.type === "trip" || mod.type === "media";
+  const hasBoard = mod.type === "gift" || mod.type === "trip" || mod.type === "media";
 
   const filtered = all
     .filter((r) => filter === "all" || (groupKey && String(r[groupKey] || "") === filter))

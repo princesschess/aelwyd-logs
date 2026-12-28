@@ -113,6 +113,7 @@ export const PART_STATUSES = ["operational", "worn", "replaced", "missing"];
 export const BILL_CATEGORIES = ["Housing", "Utilities", "Phone & internet", "Insurance", "Subscriptions", "Debt", "Taxes", "Health", "Other"];
 export const BOOK_STATUSES = ["unread", "reading", "finished", "DNF"];
 export const BOOK_FORMATS = ["Hardcover", "Paperback", "E-book", "Audiobook"];
+export const BOOK_PACES = ["slow", "medium", "fast"];
 export const PLANT_LIGHT = ["Direct sun", "Bright indirect", "Medium", "Low light"];
 export const GIFT_STATUSES = ["idea", "bought", "wrapped", "given"];
 export const TRIP_STATUSES = ["wishlist", "planning", "booked", "visited"];
@@ -445,16 +446,19 @@ export const TYPES: Record<TypeId, TypeDef> = {
       { key: "genre", label: "Genre", kind: "text" },
       { key: "format", label: "Format", kind: "select", options: BOOK_FORMATS },
       { key: "status", label: "Read status", kind: "select", options: BOOK_STATUSES, summary: true },
+      { key: "dnfReason", label: "Why DNF'd", kind: "text", placeholder: "e.g. Slow pacing, didn't click with narrator" },
       { key: "pages", label: "Total pages", kind: "number" },
       { key: "currentPage", label: "Current page", kind: "number" },
-      { key: "rating", label: "Rating (1–5)", kind: "number", summary: true },
+      { key: "rating", label: "Rating (0–5, decimals ok)", kind: "number", summary: true, placeholder: "e.g. 4.25, 4.5" },
+      { key: "moods", label: "Mood tags", kind: "tags", placeholder: "cozy, dark, emotional, funny" },
+      { key: "pace", label: "Pace", kind: "select", options: BOOK_PACES },
       { key: "shelf", label: "Shelf / location", kind: "text", summary: true, placeholder: "e.g. Living room top shelf" },
       { key: "owned", label: "Owned copy", kind: "bool" },
       { key: "lentTo", label: "Lent to", kind: "text", placeholder: "Leave blank if on shelf" },
       { key: "isbn", label: "ISBN", kind: "text" },
-      { key: "dateStarted", label: "Date started", kind: "date", advanced: true },
-      { key: "dateFinished", label: "Date finished", kind: "date" },
-      { key: "quotes", label: "Favorite quotes", kind: "longtext", advanced: true },
+      { key: "dateStarted", label: "Start date", kind: "date" },
+      { key: "dateFinished", label: "End date / finished", kind: "date" },
+      { key: "quotes", label: "Favorite quotes", kind: "longtext" },
       notes,
     ],
   },

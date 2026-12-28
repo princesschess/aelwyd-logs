@@ -77,6 +77,9 @@ function FieldInput({ field, value, onChange, type }: { field: FieldDef; value: 
   if (type === "recipe" && field.key === "steps") {
     return <LineListEditor value={String(v)} onChange={onChange} kind="steps" />;
   }
+  if (type === "book" && field.key === "quotes") {
+    return <LineListEditor value={String(v)} onChange={onChange} kind="quotes" />;
+  }
   switch (field.kind) {
     case "longtext":
       return <textarea className="input" value={String(v)} placeholder={field.placeholder} onChange={(e) => onChange(e.target.value)} />;
@@ -86,8 +89,9 @@ function FieldInput({ field, value, onChange, type }: { field: FieldDef; value: 
         <input
           className="input"
           type="number"
-          step={field.kind === "money" ? "0.01" : "1"}
-          min={field.key === "repeatEvery" ? 1 : undefined}
+          step={field.kind === "money" ? "0.01" : field.key === "rating" ? "0.25" : "1"}
+          min={field.key === "repeatEvery" ? 1 : field.key === "rating" ? 0 : undefined}
+          max={field.key === "rating" ? 5 : undefined}
           value={String(v)}
           placeholder={field.placeholder}
           onChange={(e) => onChange(e.target.value === "" ? undefined : Number(e.target.value))}
@@ -154,8 +158,9 @@ function FieldInput({ field, value, onChange, type }: { field: FieldDef; value: 
   }
 }
 
-function LineListEditor({ value, onChange, kind }: { value: string; onChange: (v: unknown) => void; kind: "ingredients" | "steps" }) {
+function LineListEditor({ value, onChange, kind }: { value: string; onChange: (v: unknown) => void; kind: "ingredients" | "steps" | "quotes" }) {
   const isSteps = kind === "steps";
+  const isQuotes = kind === "quotes";
   const [pasting, setPasting] = useState(false);
   const [pasteText, setPasteText] = useState("");
   const lines = value ? value.split(/\r?\n/) : [];
@@ -218,15 +223,15 @@ function LineListEditor({ value, onChange, kind }: { value: string; onChange: (v
               fontWeight: isSteps ? 600 : 400,
             }}
           >
-            {isSteps ? `${i + 1}.` : "•"}
+            {isSteps ? `${i + 1}.` : isQuotes ? "“" : "•"}
           </span>
-          {isSteps ? (
+          {isSteps || isQuotes ? (
             <textarea
               className="input"
               rows={2}
               style={{ minHeight: 42, padding: "8px 10px", flex: 1 }}
               value={line}
-              placeholder={`Step ${i + 1}…`}
+              placeholder={isQuotes ? "Save a favorite quote or passage…" : `Step ${i + 1}…`}
               onChange={(e) => updateAt(i, e.target.value)}
             />
           ) : (
@@ -263,10 +268,10 @@ function LineListEditor({ value, onChange, kind }: { value: string; onChange: (v
       ))}
       <div className="row wrap" style={{ gap: 6, marginTop: 2 }}>
         <button type="button" className="btn small" onClick={() => emit([...items, ""])}>
-          + Add {isSteps ? "step" : "ingredient"}
+          + Add {isSteps ? "step" : isQuotes ? "quote" : "ingredient"}
         </button>
         <button type="button" className="btn ghost small" onClick={() => setPasting(!pasting)}>
-          {pasting ? "Cancel paste" : `Paste ${isSteps ? "steps" : "list"}…`}
+          {pasting ? "Cancel paste" : `Paste ${isSteps ? "steps" : isQuotes ? "quotes" : "list"}…`}
         </button>
       </div>
       {pasting && (
@@ -274,7 +279,7 @@ function LineListEditor({ value, onChange, kind }: { value: string; onChange: (v
           <textarea
             className="input"
             rows={4}
-            placeholder={`Paste one ${isSteps ? "step" : "ingredient"} per line…`}
+            placeholder={`Paste one ${isSteps ? "step" : isQuotes ? "quote" : "ingredient"} per line…`}
             value={pasteText}
             onChange={(e) => setPasteText(e.target.value)}
             autoFocus
@@ -318,6 +323,7 @@ export function RecordForm({
       if (values.kind === "consumable" && (f.key === "status" || f.key === "installedDate")) return false;
       if (values.kind === "component" && (f.key === "quantityOnHand" || f.key === "reorderAt")) return false;
     }
+    if (type === "book" && f.key === "dnfReason" && values.status !== "DNF") return false;
     return true;
   });
 
@@ -331,8 +337,8 @@ export function RecordForm({
     e.preventDefault();
     if (!String(values.title || "").trim()) return;
     const cleaned = { ...values };
-    if (type === "recipe") {
-      for (const k of ["ingredients", "steps"] as const) {
+    if (type === "recipe" || type === "book") {
+      for (const k of ["ingredients", "steps", "quotes"] as const) {
         if (typeof cleaned[k] === "string") {
           const out = String(cleaned[k])
             .split(/\r?\n/)

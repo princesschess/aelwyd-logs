@@ -150,3 +150,88 @@ export function mergeData(current: SaraData, incoming: SaraData): MergeResult {
   }
   return { data: { ...current, records: [...map.values()], updatedAt: new Date().toISOString() }, added, updated, kept };
 }
+
+// ---------- Goodreads CSV import ----------
+
+function parseCSVRows(text: string): string[][] {
+  const rows: string[][] = [];
+  let row: string[] = [];
+  let cell = "";
+  let inQuotes = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (inQuotes) {
+      if (ch === '"' && text[i + 1] === '"') {
+        cell += '"';
+        i++;
+      } else if (ch === '"') inQuotes = false;
+      else cell += ch;
+    } else if (ch === '"') {
+      inQuotes = true;
+    } else if (ch === ",") {
+      row.push(cell);
+      cell = "";
+    } else if (ch === "\n" || ch === "\r") {
+      if (ch === "\r" && text[i + 1] === "\n") i++;
+      row.push(cell);
+      if (row.some((c) => c.trim())) rows.push(row);
+      row = [];
+      cell = "";
+    } else cell += ch;
+  }
+  if (cell || row.length) {
+    row.push(cell);
+    if (row.some((c) => c.trim())) rows.push(row);
+  }
+  return rows;
+}
+
+const cleanISBN = (s: string) => s.replace(/[="']/g, "").trim();
+const grDate = (s: string) => (s ? s.trim().replace(/\//g, "-") : undefined);
+
+/** Parses a Goodreads library export CSV into book records. */
+export function parseGoodreadsCSV(text: string): Rec[] {
+  const rows = parseCSVRows(text.replace(/^\ufeff/, ""));
+  if (rows.length < 2) return [];
+  const header = rows[0].map((h) => h.trim().toLowerCase());
+  const col = (name: string) => header.indexOf(name.toLowerCase());
+  const iTitle = col("Title");
+  const iAuthor = col("Author");
+  const iISBN13 = col("ISBN13");
+  const iISBN = col("ISBN");
+  const iRating = col("My Rating");
+  const iPages = col("Number of Pages");
+  const iShelf = col("Exclusive Shelf");
+  const iRead = col("Date Read");
+  const iReview = col("My Review");
+  const iBinding = col("Binding");
+  const now = new Date().toISOString();
+
+  return rows
+    .slice(1)
+    .filter((r) => (r[iTitle] || "").trim())
+    .map((r, idx) => {
+      const shelf = (r[iShelf] || "").toLowerCase();
+      const status = shelf === "read" ? "finished" : shelf === "currently-reading" ? "reading" : shelf === "did-not-finish" || shelf === "dnf" ? "DNF" : "unread";
+      const rating = Number(r[iRating] || 0);
+      const binding = (r[iBinding] || "").toLowerCase();
+      const format = binding.includes("hard") ? "Hardcover" : binding.includes("paper") ? "Paperback" : binding.includes("kindle") || binding.includes("ebook") ? "E-book" : binding.includes("audio") ? "Audiobook" : undefined;
+      const isbn = cleanISBN(r[iISBN13] || "") || cleanISBN(r[iISBN] || "") || undefined;
+      return {
+        id: `book_gr_${Date.now().toString(36)}_${idx}`,
+        type: "book" as const,
+        title: (r[iTitle] || "").trim(),
+        author: (r[iAuthor] || "").trim() || undefined,
+        isbn,
+        rating: rating > 0 ? rating : undefined,
+        pages: Number(r[iPages] || 0) || undefined,
+        status,
+        format,
+        dateFinished: grDate(r[iRead] || ""),
+        notes: (r[iReview] || "").trim() || undefined,
+        owned: false,
+        createdAt: now,
+        updatedAt: now,
+      };
+    });
+}

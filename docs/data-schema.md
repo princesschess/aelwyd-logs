@@ -303,15 +303,18 @@ Field kinds: `date` = `YYYY-MM-DD`, `time` = `HH:MM`, `money`/`number` = number,
 | `genre` | Genre | text |  |
 | `format` | Format | select | one of: `Hardcover`, `Paperback`, `E-book`, `Audiobook` |
 | `status` | Read status | select | one of: `unread`, `reading`, `finished`, `DNF` |
+| `dnfReason` | Why DNF'd | text | e.g. Slow pacing, didn't click with narrator |
 | `pages` | Total pages | number |  |
 | `currentPage` | Current page | number |  |
-| `rating` | Rating (1–5) | number |  |
+| `rating` | Rating (0–5, decimals ok) | number | e.g. 4.25, 4.5 |
+| `moods` | Mood tags | tags | cozy, dark, emotional, funny |
+| `pace` | Pace | select | one of: `slow`, `medium`, `fast` |
 | `shelf` | Shelf / location | text | e.g. Living room top shelf |
 | `owned` | Owned copy | bool |  |
 | `lentTo` | Lent to | text | Leave blank if on shelf |
 | `isbn` | ISBN | text |  |
-| `dateStarted` | Date started | date |  |
-| `dateFinished` | Date finished | date |  |
+| `dateStarted` | Start date | date |  |
+| `dateFinished` | End date / finished | date |  |
 | `quotes` | Favorite quotes | longtext |  |
 | `notes` | Notes | longtext |  |
 

@@ -3,7 +3,7 @@ import { parseCapture, draftToFields } from "./capture";
 import { addInterval } from "./dates";
 import { starterRecords, sampleRecords } from "./seed";
 import { agenda, areaOf, indexRecords, isPartLow, monthlyBillEstimate } from "./queries";
-import { mergeData, toCSV, toICS } from "./exports";
+import { mergeData, parseGoodreadsCSV, toCSV, toICS } from "./exports";
 import { emptyData } from "./seed";
 import { normalize } from "./store";
 
@@ -139,5 +139,19 @@ describe("bills, parts & exports", () => {
     expect(res.added).toBe(1);
     expect(res.updated).toBe(1);
     expect(res.data.records.find((r) => r.id === "t1")?.title).toBe("New");
+  });
+
+  it("parses Goodreads CSV exports", () => {
+    const csv = [
+      'Title,Author,ISBN,ISBN13,My Rating,Number of Pages,Exclusive Shelf,Date Read,My Review,Binding',
+      '"The Hobbit, Illustrated",J.R.R. Tolkien,"=""054792822X""","=""9780547928227""",5,300,read,2026/05/12,"Cozy classic",Hardcover',
+    ].join("\n");
+    const books = parseGoodreadsCSV(csv);
+    expect(books).toHaveLength(1);
+    expect(books[0].title).toBe("The Hobbit, Illustrated");
+    expect(books[0].status).toBe("finished");
+    expect(books[0].isbn).toBe("9780547928227");
+    expect(books[0].dateFinished).toBe("2026-05-12");
+    expect(books[0].rating).toBe(5);
   });
 });
