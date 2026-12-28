@@ -1,5 +1,5 @@
 import { TYPES, type Rec } from "../lib/schema";
-import { addRecord, deleteRecord, updateRecord, useStore } from "../lib/store";
+import { addRecord, deleteRecord, sendIngredientsToGroceries, updateRecord, useStore } from "../lib/store";
 import { connections, indexRecords } from "../lib/queries";
 import { closeNew, closeRecord, go, openRecord, printDoc, setEditing, toast, useUI } from "../lib/ui";
 import { persistence } from "../lib/persist";
@@ -84,6 +84,17 @@ export function RecordDrawer() {
                   Open project page
                 </button>
               )}
+              {rec.type === "recipe" && rec.ingredients ? (
+                <button
+                  className="btn"
+                  onClick={() => {
+                    const n = sendIngredientsToGroceries([rec]);
+                    toast(n ? `Added ${n} ingredient${n === 1 ? "" : "s"} to grocery list` : "Ingredients already on list");
+                  }}
+                >
+                  + Grocery list
+                </button>
+              ) : null}
               <button className="btn" onClick={() => printDoc({ kind: "record", id: rec.id })}>
                 Print
               </button>

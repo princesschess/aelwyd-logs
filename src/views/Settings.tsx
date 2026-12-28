@@ -40,7 +40,11 @@ function ThemePicker({ mode, value }: { mode: "light" | "dark"; value: ThemeId }
   );
 }
 
-const CSV_TYPES: TypeId[] = ["item", "part", "maintenance", "bill", "task", "event", "project", "person", "log", "book", "plant", "recipe", "gift", "trip", "media"];
+const CSV_TYPES: TypeId[] = [
+  "item", "part", "maintenance", "bill", "task", "event", "project", "person", "log",
+  "medication", "grocery", "goal", "habit", "vehicle", "pet", "document",
+  "book", "plant", "recipe", "gift", "trip", "media",
+];
 
 export function SettingsPage() {
   const settings = useStore((s) => s.data.settings);

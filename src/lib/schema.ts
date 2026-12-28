@@ -26,7 +26,15 @@ export type TypeId =
   | "recipe"
   | "gift"
   | "trip"
-  | "media";
+  | "media"
+  | "medication"
+  | "grocery"
+  | "goal"
+  | "habit"
+  | "vehicle"
+  | "pet"
+  | "document"
+  | "meal";
 
 export type FieldKind =
   | "text"
@@ -110,6 +118,11 @@ export const GIFT_STATUSES = ["idea", "bought", "wrapped", "given"];
 export const TRIP_STATUSES = ["wishlist", "planning", "booked", "visited"];
 export const MEDIA_KINDS = ["Movie", "TV show", "Game", "Podcast", "Other"];
 export const MEDIA_STATUSES = ["backlog", "in progress", "finished", "dropped"];
+export const GROCERY_AISLES = ["Produce", "Dairy & eggs", "Meat & seafood", "Bakery", "Pantry", "Frozen", "Drinks", "Household", "Other"];
+export const GOAL_STATUSES = ["active", "paused", "achieved"];
+export const HABIT_FREQS = ["daily", "weekdays", "weekly"];
+export const DOC_CATEGORIES = ["ID & passport", "Insurance", "Legal & estate", "Home & deed", "Tax", "Medical", "Warranty", "Financial", "Other"];
+export const MEAL_SLOTS = ["Breakfast", "Lunch", "Dinner", "Snack"];
 
 export const PROJECT_STATUSES = ["idea", "planning", "in progress", "on hold", "done"];
 export const PROJECT_PHASES = ["Planning & quotes", "Demolition", "Rough-ins", "Drywall & prep", "Finishes", "Fixtures", "Punch list", "Complete"];
@@ -139,6 +152,25 @@ export interface ProjectQuote {
   amount: number;
   includes?: string;
   status: (typeof QUOTE_STATUSES)[number];
+}
+
+export interface GoalMilestone {
+  id: string;
+  title: string;
+  done: boolean;
+}
+
+export interface PetVaccine {
+  id: string;
+  name: string;
+  dateGiven?: string;
+  nextDue?: string;
+  notes?: string;
+}
+
+export interface PetWeight {
+  date: string;
+  weight: number;
 }
 
 /** Optional personal collection modules (can be toggled on/off in Settings). */
@@ -246,6 +278,9 @@ export const TYPES: Record<TypeId, TypeDef> = {
       { key: "repeatUnit", label: "Repeat unit", kind: "select", options: REPEAT_UNITS },
       { key: "lastDone", label: "Last done", kind: "date" },
       { key: "nextDue", label: "Next due date", kind: "date", summary: true, placeholder: "Worked out automatically" },
+      { key: "everyMiles", label: "Repeat every (miles, vehicles)", kind: "number", advanced: true },
+      { key: "nextDueMileage", label: "Next due mileage", kind: "number", advanced: true },
+      { key: "vehicleId", label: "Vehicle", kind: "ref", refType: "vehicle", advanced: true },
       { key: "estimatedCost", label: "Est. cost", kind: "money" },
       person,
       { ...area, advanced: true },
@@ -490,10 +525,154 @@ export const TYPES: Record<TypeId, TypeDef> = {
       notes,
     ],
   },
+  medication: {
+    id: "medication",
+    label: "Medication",
+    plural: "Medications",
+    icon: "💊",
+    titleLabel: "Medication name",
+    boardBy: "status",
+    dateField: "refillDue",
+    fields: [
+      { key: "dosage", label: "Dosage", kind: "text", summary: true, placeholder: "e.g. 10 mg, 2 capsules" },
+      { key: "frequency", label: "How often", kind: "text", summary: true, placeholder: "e.g. Once daily with food" },
+      { key: "status", label: "Status", kind: "select", options: ["active", "as needed", "paused"], summary: true },
+      { key: "pharmacy", label: "Pharmacy", kind: "text" },
+      { key: "refillsLeft", label: "Refills left", kind: "number", summary: true },
+      { key: "refillDue", label: "Refill due", kind: "date", summary: true },
+      { ...person, label: "Prescriber / doctor" },
+      { ...area, advanced: true },
+      notes,
+    ],
+  },
+  grocery: {
+    id: "grocery",
+    label: "Grocery item",
+    plural: "Grocery list",
+    icon: "🥕",
+    titleLabel: "Item",
+    boardBy: "aisle",
+    fields: [
+      { key: "aisle", label: "Aisle / section", kind: "select", options: GROCERY_AISLES, summary: true },
+      { key: "quantity", label: "Qty", kind: "text", summary: true, placeholder: "e.g. 2 bags, 1 lb" },
+      { key: "store", label: "Store", kind: "text", summary: true },
+      { key: "checked", label: "In cart / bought", kind: "bool", advanced: true },
+      { ...area, advanced: true },
+      notes,
+    ],
+  },
+  goal: {
+    id: "goal",
+    label: "Goal",
+    plural: "Goals",
+    icon: "🎯",
+    titleLabel: "Goal",
+    boardBy: "status",
+    dateField: "targetDate",
+    fields: [
+      { key: "status", label: "Status", kind: "select", options: GOAL_STATUSES, summary: true },
+      { key: "progress", label: "Progress (0–100%)", kind: "number", summary: true },
+      { key: "targetDate", label: "Target date", kind: "date", summary: true },
+      { key: "category", label: "Category", kind: "text", summary: true, placeholder: "Health, learning, finance, home…" },
+      { ...area, advanced: true },
+      notes,
+    ],
+  },
+  habit: {
+    id: "habit",
+    label: "Habit",
+    plural: "Habits",
+    icon: "🔁",
+    titleLabel: "Habit",
+    boardBy: "frequency",
+    fields: [
+      { key: "frequency", label: "Frequency", kind: "select", options: HABIT_FREQS, summary: true },
+      { key: "streak", label: "Current streak", kind: "number", summary: true },
+      { key: "lastDone", label: "Last done", kind: "date", advanced: true },
+      { ...area, advanced: true },
+      notes,
+    ],
+  },
+  vehicle: {
+    id: "vehicle",
+    label: "Vehicle",
+    plural: "Vehicles",
+    icon: "🚗",
+    titleLabel: "Vehicle name",
+    fields: [
+      { key: "year", label: "Year", kind: "number", summary: true },
+      { key: "make", label: "Make", kind: "text", summary: true },
+      { key: "model", label: "Model", kind: "text", summary: true },
+      { key: "plate", label: "License plate", kind: "text", summary: true },
+      { key: "vin", label: "VIN", kind: "text" },
+      { key: "mileage", label: "Current mileage", kind: "number", summary: true },
+      { key: "registrationDue", label: "Registration due", kind: "date", summary: true },
+      { key: "inspectionDue", label: "Inspection due", kind: "date" },
+      { key: "insurancePolicy", label: "Insurance policy #", kind: "text" },
+      { ...area, advanced: true },
+      notes,
+    ],
+  },
+  pet: {
+    id: "pet",
+    label: "Pet",
+    plural: "Pets",
+    icon: "🐾",
+    titleLabel: "Pet's name",
+    fields: [
+      { key: "species", label: "Species", kind: "text", summary: true, placeholder: "Dog, cat, bird…" },
+      { key: "breed", label: "Breed", kind: "text", summary: true },
+      { key: "birthday", label: "Birthday / adopted", kind: "date", summary: true },
+      { key: "weight", label: "Weight", kind: "text", summary: true, placeholder: "e.g. 24 lb" },
+      { key: "microchip", label: "Microchip #", kind: "text" },
+      { ...person, label: "Vet" },
+      { key: "food", label: "Food & feeding", kind: "text" },
+      { key: "feedingSchedule", label: "Feeding schedule", kind: "text", placeholder: "e.g. 1 cup AM / 1 cup PM" },
+      { key: "allergies", label: "Allergies / medical notes", kind: "text" },
+      { ...area, advanced: true },
+      notes,
+    ],
+  },
+  document: {
+    id: "document",
+    label: "Document",
+    plural: "Documents",
+    icon: "📄",
+    titleLabel: "Document name",
+    boardBy: "category",
+    dateField: "expiresAt",
+    fields: [
+      { key: "category", label: "Category", kind: "select", options: DOC_CATEGORIES, summary: true },
+      { key: "location", label: "Where it's kept", kind: "text", summary: true, placeholder: "Safe, blue binder, iCloud…" },
+      { key: "issuer", label: "Issuer / company", kind: "text" },
+      { key: "docNumber", label: "Policy / doc #", kind: "text" },
+      { key: "expiresAt", label: "Expires / renews", kind: "date", summary: true },
+      { ...area, advanced: true },
+      notes,
+    ],
+  },
+  meal: {
+    id: "meal",
+    label: "Planned meal",
+    plural: "Meal plan",
+    icon: "🍽",
+    titleLabel: "Meal",
+    boardBy: "slot",
+    dateField: "date",
+    fields: [
+      { key: "date", label: "Date", kind: "date", summary: true },
+      { key: "slot", label: "Meal", kind: "select", options: MEAL_SLOTS, summary: true },
+      { key: "recipeId", label: "Recipe (optional)", kind: "ref", refType: "recipe" },
+      { key: "servings", label: "Servings", kind: "number" },
+      { ...area, advanced: true },
+      notes,
+    ],
+  },
 };
 
 export const TYPE_ORDER: TypeId[] = [
   "task", "maintenance", "bill", "event", "item", "part", "project", "note", "person", "log",
+  "medication", "grocery", "meal", "goal", "habit", "vehicle", "pet", "document",
   "book", "plant", "recipe", "gift", "trip", "media", "room", "area",
 ];
 

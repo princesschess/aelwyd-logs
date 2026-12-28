@@ -11,6 +11,8 @@ import { MonthCalendar } from "./CalendarView";
 import { ItemView } from "./ItemView";
 import { ProjectView } from "./ProjectView";
 import { FinancesView } from "./FinancesView";
+import { DocumentsView, GoalsView, HealthView, PetsView, VehiclesView } from "./AreaViews";
+import { MealsView } from "./MealsView";
 import { isPartLow } from "../lib/queries";
 import { useState } from "react";
 import { PROJECT_STATUSES, type ProjectStep } from "../lib/schema";
@@ -51,6 +53,12 @@ export function SpaceView({ areaId, tab = "overview", roomId, itemId, projectId 
   if (itemId) return <ItemView itemId={itemId} areaId={areaId} />;
   if (roomId) return <RoomView roomId={roomId} />;
   if (areaId === "area_finances") return <FinancesView areaId={areaId} tab={tab} />;
+  if (areaId === "area_health") return <HealthView areaId={areaId} tab={tab} />;
+  if (areaId === "area_meals") return <MealsView areaId={areaId} tab={tab} />;
+  if (areaId === "area_goals") return <GoalsView areaId={areaId} tab={tab} />;
+  if (areaId === "area_vehicles") return <VehiclesView areaId={areaId} tab={tab} />;
+  if (areaId === "area_pets") return <PetsView areaId={areaId} tab={tab} />;
+  if (areaId === "area_documents") return <DocumentsView areaId={areaId} tab={tab} />;
 
   const isHome = areaId === "area_home";
   const tabs = isHome ? HOME_TABS : AREA_TABS;

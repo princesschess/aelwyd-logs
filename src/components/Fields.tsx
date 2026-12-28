@@ -1,7 +1,7 @@
 import { useMemo, useState, type FormEvent } from "react";
 import { TYPES, type FieldDef, type Rec, type TypeId } from "../lib/schema";
 import { useStore } from "../lib/store";
-import { prettyDate, addInterval } from "../lib/dates";
+import { prettyDate, addInterval, today } from "../lib/dates";
 import { openRecord } from "../lib/ui";
 import { repeatText } from "../lib/format";
 
@@ -239,5 +239,11 @@ function withDefaults(type: TypeId, initial: Partial<Rec>): Partial<Rec> {
   if (type === "gift") Object.assign(base, { status: "idea" });
   if (type === "trip") Object.assign(base, { status: "wishlist" });
   if (type === "media") Object.assign(base, { kind: "Movie", status: "backlog" });
+  if (type === "medication") Object.assign(base, { status: "active" });
+  if (type === "grocery") Object.assign(base, { aisle: "Produce", checked: false });
+  if (type === "goal") Object.assign(base, { status: "active", progress: 0 });
+  if (type === "habit") Object.assign(base, { frequency: "daily", streak: 0 });
+  if (type === "document") Object.assign(base, { category: "Other" });
+  if (type === "meal") Object.assign(base, { slot: "Dinner", date: today() });
   return { ...base, ...initial };
 }

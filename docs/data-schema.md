@@ -36,6 +36,9 @@ Field kinds: `date` = `YYYY-MM-DD`, `time` = `HH:MM`, `money`/`number` = number,
 | `repeatUnit` | Repeat unit | select | one of: `days`, `weeks`, `months`, `years` |
 | `lastDone` | Last done | date |  |
 | `nextDue` | Next due date | date | Worked out automatically |
+| `everyMiles` | Repeat every (miles, vehicles) | number |  |
+| `nextDueMileage` | Next due mileage | number |  |
+| `vehicleId` | Vehicle | ref | id of a `vehicle` |
 | `estimatedCost` | Est. cost | money |  |
 | `personId` | Contractor / person | ref | id of a `person` |
 | `areaId` | Life area | ref | id of a `area` |
@@ -171,6 +174,123 @@ Field kinds: `date` = `YYYY-MM-DD`, `time` = `HH:MM`, `money`/`number` = number,
 | `areaId` | Life area | ref | id of a `area` |
 | `sourceId` | Created from | text |  |
 | `projectId` | Project | ref | id of a `project` |
+
+## `medication`: Medication 💊
+
+`title` is shown as "Medication name".
+
+| field | label | kind | notes |
+|---|---|---|---|
+| `dosage` | Dosage | text | e.g. 10 mg, 2 capsules |
+| `frequency` | How often | text | e.g. Once daily with food |
+| `status` | Status | select | one of: `active`, `as needed`, `paused` |
+| `pharmacy` | Pharmacy | text |  |
+| `refillsLeft` | Refills left | number |  |
+| `refillDue` | Refill due | date |  |
+| `personId` | Prescriber / doctor | ref | id of a `person` |
+| `areaId` | Life area | ref | id of a `area` |
+| `notes` | Notes | longtext |  |
+
+## `grocery`: Grocery item 🥕
+
+`title` is shown as "Item".
+
+| field | label | kind | notes |
+|---|---|---|---|
+| `aisle` | Aisle / section | select | one of: `Produce`, `Dairy & eggs`, `Meat & seafood`, `Bakery`, `Pantry`, `Frozen`, `Drinks`, `Household`, `Other` |
+| `quantity` | Qty | text | e.g. 2 bags, 1 lb |
+| `store` | Store | text |  |
+| `checked` | In cart / bought | bool |  |
+| `areaId` | Life area | ref | id of a `area` |
+| `notes` | Notes | longtext |  |
+
+## `meal`: Planned meal 🍽
+
+`title` is shown as "Meal".
+
+| field | label | kind | notes |
+|---|---|---|---|
+| `date` | Date | date |  |
+| `slot` | Meal | select | one of: `Breakfast`, `Lunch`, `Dinner`, `Snack` |
+| `recipeId` | Recipe (optional) | ref | id of a `recipe` |
+| `servings` | Servings | number |  |
+| `areaId` | Life area | ref | id of a `area` |
+| `notes` | Notes | longtext |  |
+
+## `goal`: Goal 🎯
+
+`title` is shown as "Goal".
+
+| field | label | kind | notes |
+|---|---|---|---|
+| `status` | Status | select | one of: `active`, `paused`, `achieved` |
+| `progress` | Progress (0–100%) | number |  |
+| `targetDate` | Target date | date |  |
+| `category` | Category | text | Health, learning, finance, home… |
+| `areaId` | Life area | ref | id of a `area` |
+| `notes` | Notes | longtext |  |
+
+## `habit`: Habit 🔁
+
+`title` is shown as "Habit".
+
+| field | label | kind | notes |
+|---|---|---|---|
+| `frequency` | Frequency | select | one of: `daily`, `weekdays`, `weekly` |
+| `streak` | Current streak | number |  |
+| `lastDone` | Last done | date |  |
+| `areaId` | Life area | ref | id of a `area` |
+| `notes` | Notes | longtext |  |
+
+## `vehicle`: Vehicle 🚗
+
+`title` is shown as "Vehicle name".
+
+| field | label | kind | notes |
+|---|---|---|---|
+| `year` | Year | number |  |
+| `make` | Make | text |  |
+| `model` | Model | text |  |
+| `plate` | License plate | text |  |
+| `vin` | VIN | text |  |
+| `mileage` | Current mileage | number |  |
+| `registrationDue` | Registration due | date |  |
+| `inspectionDue` | Inspection due | date |  |
+| `insurancePolicy` | Insurance policy # | text |  |
+| `areaId` | Life area | ref | id of a `area` |
+| `notes` | Notes | longtext |  |
+
+## `pet`: Pet 🐾
+
+`title` is shown as "Pet's name".
+
+| field | label | kind | notes |
+|---|---|---|---|
+| `species` | Species | text | Dog, cat, bird… |
+| `breed` | Breed | text |  |
+| `birthday` | Birthday / adopted | date |  |
+| `weight` | Weight | text | e.g. 24 lb |
+| `microchip` | Microchip # | text |  |
+| `personId` | Vet | ref | id of a `person` |
+| `food` | Food & feeding | text |  |
+| `feedingSchedule` | Feeding schedule | text | e.g. 1 cup AM / 1 cup PM |
+| `allergies` | Allergies / medical notes | text |  |
+| `areaId` | Life area | ref | id of a `area` |
+| `notes` | Notes | longtext |  |
+
+## `document`: Document 📄
+
+`title` is shown as "Document name".
+
+| field | label | kind | notes |
+|---|---|---|---|
+| `category` | Category | select | one of: `ID & passport`, `Insurance`, `Legal & estate`, `Home & deed`, `Tax`, `Medical`, `Warranty`, `Financial`, `Other` |
+| `location` | Where it's kept | text | Safe, blue binder, iCloud… |
+| `issuer` | Issuer / company | text |  |
+| `docNumber` | Policy / doc # | text |  |
+| `expiresAt` | Expires / renews | date |  |
+| `areaId` | Life area | ref | id of a `area` |
+| `notes` | Notes | longtext |  |
 
 ## `book`: Book 📚
 

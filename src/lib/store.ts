@@ -262,6 +262,93 @@ export function reopenBill(id: string) {
   updateRecord(id, { paid: false, paidAt: undefined });
 }
 
+/** Checks off a habit for today: increments streak and logs it. */
+export function checkHabit(id: string, date = today()) {
+  toggleHabitDay(id, date);
+}
+
+/** Toggles a specific day (YYYY-MM-DD) in a habit's completion history and recalculates its streak. */
+export function toggleHabitDay(id: string, date: string) {
+  const r = state.data.records.find((x) => x.id === id);
+  if (!r) return;
+  const prev = new Set<string>(Array.isArray(r.doneDates) ? (r.doneDates as string[]) : r.lastDone ? [String(r.lastDone)] : []);
+  const adding = !prev.has(date);
+  if (adding) prev.add(date);
+  else prev.delete(date);
+  const doneDates = [...prev].sort();
+  // Count consecutive days ending at today (or yesterday if today isn't checked yet).
+  const t = today();
+  let cursor = t;
+  if (!prev.has(t)) {
+    const d = new Date(t + "T12:00:00");
+    d.setDate(d.getDate() - 1);
+    cursor = d.toISOString().slice(0, 10);
+  }
+  let streak = 0;
+  while (prev.has(cursor)) {
+    streak++;
+    const d = new Date(cursor + "T12:00:00");
+    d.setDate(d.getDate() - 1);
+    cursor = d.toISOString().slice(0, 10);
+  }
+  const lastDone = doneDates[doneDates.length - 1];
+  const updated: Rec = { ...r, doneDates, lastDone, streak, updatedAt: new Date().toISOString() };
+  const extra = adding && date === t ? [logEntry(r.title, r, date)] : [];
+  if (extra[0]) extra[0].tags = ["habit"];
+  commit([...state.data.records.map((x) => (x.id === id ? updated : x)), ...extra]);
+}
+
+/** Removes all checked grocery items. */
+export function clearCheckedGroceries(areaId = "area_meals") {
+  commit(state.data.records.filter((r) => !(r.type === "grocery" && r.checked && (!r.areaId || r.areaId === areaId))));
+}
+
+function guessAisle(line: string): string {
+  const s = line.toLowerCase();
+  if (/\b(apple|banana|onion|garlic|tomato|potato|carrot|celery|pepper|lettuce|spinach|kale|broccoli|avocado|lemon|lime|berry|herb|cilantro|parsley|basil|mushroom|cucumber|zucchini|squash|ginger|produce)\b/.test(s)) return "Produce";
+  if (/\b(milk|cream|butter|cheese|yogurt|egg|sour cream|mozzarella|parmesan|cheddar|feta)\b/.test(s)) return "Dairy & eggs";
+  if (/\b(chicken|beef|pork|steak|bacon|sausage|turkey|salmon|shrimp|fish|ham|lamb|tuna|meat)\b/.test(s)) return "Meat & seafood";
+  if (/\b(bread|bun|roll|bagel|tortilla|pita|muffin|croissant|loaf)\b/.test(s)) return "Bakery";
+  if (/\b(frozen|ice cream|peas|corn|waffle)\b/.test(s)) return "Frozen";
+  if (/\b(coffee|tea|juice|soda|water|wine|beer|sparkling)\b/.test(s)) return "Drinks";
+  if (/\b(soap|detergent|towel|trash bag|foil|wrap|sponge|tissue|paper)\b/.test(s)) return "Household";
+  return "Pantry";
+}
+
+/** Sends newline-separated ingredients from one or more recipes onto the grocery list, skipping unchecked duplicates. */
+export function sendIngredientsToGroceries(recipes: Rec[], areaId = "area_meals"): number {
+  const existing = new Set(
+    state.data.records
+      .filter((r) => r.type === "grocery" && !r.checked)
+      .map((r) => r.title.trim().toLowerCase()),
+  );
+  const t = new Date().toISOString();
+  const toAdd: Rec[] = [];
+  for (const recipe of recipes) {
+    const lines = String(recipe.ingredients || "")
+      .split(/\r?\n/)
+      .map((l) => l.replace(/^[-*•\d.)\s]+/, "").trim())
+      .filter(Boolean);
+    for (const line of lines) {
+      const key = line.toLowerCase();
+      if (existing.has(key)) continue;
+      existing.add(key);
+      toAdd.push({
+        id: newId("grocery"),
+        type: "grocery",
+        title: line,
+        aisle: guessAisle(line),
+        checked: false,
+        areaId,
+        createdAt: t,
+        updatedAt: t,
+      });
+    }
+  }
+  if (toAdd.length) commit([...state.data.records, ...toAdd]);
+  return toAdd.length;
+}
+
 /** Completes a task. Repeating tasks roll forward to their next date instead of closing. */
 export function completeTask(id: string, date = today()) {
   const r = state.data.records.find((x) => x.id === id);
