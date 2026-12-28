@@ -1,8 +1,9 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Sara",
-  "version": "0.1.0",
-  "identifier": "com.sara.lifemanager",
+  "productName": "The Aelwyd Logs",
+  "mainBinaryName": "aelwyd",
+  "version": "0.2.0",
+  "identifier": "com.aelwyd.logs",
   "build": {
     "beforeDevCommand": "npm run dev",
     "devUrl": "http://localhost:1420",
@@ -12,7 +13,7 @@
   "app": {
     "windows": [
       {
-        "title": "Sara",
+        "title": "The Aelwyd Logs",
         "width": 1280,
         "height": 860,
         "minWidth": 900,
@@ -25,9 +26,14 @@
   },
   "bundle": {
     "active": true,
-    "targets": ["app"],
+    "targets": ["app", "nsis"],
     "category": "Productivity",
-    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.icns", "icons/icon.png"],
-    "macOS": { "minimumSystemVersion": "13.0" }
+    "shortDescription": "Private home & life manager",
+    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.icns", "icons/icon.ico", "icons/icon.png"],
+    "macOS": { "minimumSystemVersion": "13.0" },
+    "windows": {
+      "nsis": { "installMode": "currentUser" },
+      "webviewInstallMode": { "type": "downloadBootstrapper" }
+    }
   }
 }

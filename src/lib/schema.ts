@@ -1,9 +1,9 @@
 /**
- * Sara's data model.
+ * The Aelwyd Logs data model.
  *
  * Everything is a "record" with a `type`. Records are flat JSON objects so
  * they are easy for people and AI tools to read and edit by hand.
- * Links between records use `<something>Id` fields (e.g. `itemId`, `roomId`).
+ * Links between records use `<something>Id` fields (e.g. `itemId`, `roomId`, `partId`).
  *
  * Keep docs/data-schema.md in sync when changing this file.
  */
@@ -12,7 +12,9 @@ export type TypeId =
   | "area"
   | "room"
   | "item"
+  | "part"
   | "maintenance"
+  | "bill"
   | "task"
   | "event"
   | "project"
@@ -78,7 +80,7 @@ export interface Settings {
 }
 
 export interface SaraData {
-  app: "sara";
+  app: string;
   schemaVersion: 1;
   updatedAt: string;
   settings: Settings;
@@ -86,10 +88,16 @@ export interface SaraData {
 }
 
 export const REPEAT_UNITS = ["days", "weeks", "months", "years"];
+export const MAINTENANCE_KINDS = ["replace", "clean", "inspect", "service", "test", "flush", "lubricate", "other"];
+export const SEASONS = ["all year", "spring", "summer", "fall", "winter"];
+export const PART_KINDS = ["consumable", "component"];
+export const PART_STATUSES = ["operational", "worn", "replaced", "missing"];
+export const BILL_CATEGORIES = ["Housing", "Utilities", "Phone & internet", "Insurance", "Subscriptions", "Debt", "Taxes", "Health", "Other"];
 
 const area: FieldDef = { key: "areaId", label: "Life area", kind: "ref", refType: "area" };
 const room: FieldDef = { key: "roomId", label: "Room or area", kind: "ref", refType: "room", summary: true };
 const item: FieldDef = { key: "itemId", label: "Related item", kind: "ref", refType: "item", summary: true };
+const part: FieldDef = { key: "partId", label: "Linked part / supply", kind: "ref", refType: "part" };
 const person: FieldDef = { key: "personId", label: "Contractor / person", kind: "ref", refType: "person" };
 const notes: FieldDef = { key: "notes", label: "Notes", kind: "longtext" };
 
@@ -139,21 +147,75 @@ export const TYPES: Record<TypeId, TypeDef> = {
       notes,
     ],
   },
+  part: {
+    id: "part",
+    label: "Part / supply",
+    plural: "Parts & supplies",
+    icon: "🧩",
+    titleLabel: "Part or supply name",
+    boardBy: "kind",
+    fields: [
+      { ...item, label: "Belongs to item" },
+      { key: "kind", label: "Kind", kind: "select", options: PART_KINDS, summary: true },
+      { key: "size", label: "Size / spec", kind: "text", summary: true, placeholder: "e.g. 16x25x1, MERV 11, AA" },
+      { key: "partNumber", label: "Part / SKU number", kind: "text" },
+      { key: "brand", label: "Brand", kind: "text" },
+      { key: "quantityOnHand", label: "Qty on hand", kind: "number", summary: true },
+      { key: "reorderAt", label: "Reorder when at or below", kind: "number" },
+      { key: "unitCost", label: "Unit cost", kind: "money" },
+      { key: "supplier", label: "Where to buy", kind: "text" },
+      { key: "buyUrl", label: "Product link", kind: "url" },
+      { key: "status", label: "Component status", kind: "select", options: PART_STATUSES },
+      { key: "installedDate", label: "Installed date", kind: "date" },
+      { ...area, advanced: true },
+      notes,
+    ],
+  },
   maintenance: {
     id: "maintenance",
     label: "Maintenance",
     plural: "Maintenance",
     icon: "🔧",
-    titleLabel: "Item or part name",
-    boardBy: "repeatUnit",
+    titleLabel: "Maintenance job",
+    boardBy: "kind",
     dateField: "nextDue",
     fields: [
       { ...item, label: "Parent item" },
+      { key: "kind", label: "Type of maintenance", kind: "select", options: MAINTENANCE_KINDS, summary: true },
+      part,
+      { key: "performedBy", label: "Done by", kind: "select", options: ["DIY", "contractor"], summary: true },
+      { key: "season", label: "Season", kind: "select", options: SEASONS },
       { key: "repeatEvery", label: "Repeat every", kind: "number", summary: true },
       { key: "repeatUnit", label: "Repeat unit", kind: "select", options: REPEAT_UNITS },
-      { key: "lastDone", label: "Last serviced or replaced", kind: "date" },
+      { key: "lastDone", label: "Last done", kind: "date" },
       { key: "nextDue", label: "Next due date", kind: "date", summary: true, placeholder: "Worked out automatically" },
+      { key: "estimatedCost", label: "Est. cost", kind: "money" },
       person,
+      { ...area, advanced: true },
+      notes,
+    ],
+  },
+  bill: {
+    id: "bill",
+    label: "Bill",
+    plural: "Bills & subscriptions",
+    icon: "💳",
+    titleLabel: "Bill or subscription",
+    boardBy: "category",
+    dateField: "due",
+    fields: [
+      { key: "amount", label: "Amount", kind: "money", summary: true },
+      { key: "due", label: "Next due date", kind: "date", summary: true },
+      { key: "category", label: "Category", kind: "select", options: BILL_CATEGORIES, summary: true },
+      { key: "repeatEvery", label: "Repeat every (blank = one-time)", kind: "number", summary: true },
+      { key: "repeatUnit", label: "Repeat unit", kind: "select", options: REPEAT_UNITS },
+      { key: "autopay", label: "Autopay enabled", kind: "bool" },
+      { key: "account", label: "Paid from (account / card)", kind: "text", placeholder: "e.g. Checking, Chase Sapphire" },
+      { key: "payee", label: "Company / payee", kind: "text" },
+      { key: "url", label: "Payment portal link", kind: "url" },
+      { key: "lastPaid", label: "Last paid", kind: "date", advanced: true },
+      { key: "paid", label: "Paid", kind: "bool", advanced: true },
+      { key: "paidAt", label: "Paid on", kind: "date", advanced: true },
       { ...area, advanced: true },
       notes,
     ],
@@ -259,7 +321,7 @@ export const TYPES: Record<TypeId, TypeDef> = {
   },
 };
 
-export const TYPE_ORDER: TypeId[] = ["task", "maintenance", "event", "item", "project", "note", "person", "log", "room", "area"];
+export const TYPE_ORDER: TypeId[] = ["task", "maintenance", "bill", "event", "item", "part", "project", "note", "person", "log", "room", "area"];
 
 export const THEMES: { id: ThemeId; name: string; like: string }[] = [
   { id: "space", name: "Space Glass", like: "Nebula, glass cards, cyan glow" },

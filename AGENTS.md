@@ -1,13 +1,13 @@
-# Sara: guide for AI assistants
+# The Aelwyd Logs: guide for AI assistants
 
-Sara is Sara's personal home & life manager, a Mac app. It works fully offline with no AI.
-**You (an AI) can help by reading and editing her data file directly.**
+The Aelwyd Logs is a personal home & life manager desktop app (macOS & Windows). It works fully offline with no AI.
+**You (an AI) can help by reading and editing the data file directly.**
 
 ## Where the data is
 
 ```
-~/Documents/Sara/sara-data.json      ← the live data (edit this)
-~/Documents/Sara/backups/            ← automatic backups (don't edit)
+~/Documents/Aelwyd/aelwyd-data.json      ← the live data (edit this, or the custom folder chosen in Settings)
+~/Documents/Aelwyd/backups/              ← automatic backups (don't edit)
 ```
 
 The app watches the file. When you save a valid change, the open app reloads it within a second.
@@ -42,7 +42,9 @@ Full field list per type: [docs/data-schema.md](docs/data-schema.md).
 | `area` | Life area (Home, Bills & finances, Pets…) | `icon`, `description`, `order` |
 | `room` | Room in the home | `icon`, `areaId` (usually `area_home`) |
 | `item` | Inventory: appliance, system, belonging | `category`, `roomId`, `brand`, `model`, `serial`, `purchaseDate`, `price`, `warrantyUntil`, `manualUrl` |
-| `maintenance` | Repeating upkeep job | `itemId`, `repeatEvery`, `repeatUnit` (days/weeks/months/years), `lastDone`, `nextDue`, `personId` |
+| `part` | Part / supply belonging to an item | `itemId`, `kind` (`consumable` / `component`), `size`, `partNumber`, `quantityOnHand`, `reorderAt`, `unitCost`, `supplier`, `status`, `installedDate` |
+| `maintenance` | Repeating upkeep job | `itemId`, `kind` (`replace`/`clean`/`inspect`/`service`/`test`/`flush`/`lubricate`/`other`), `partId`, `performedBy` (`DIY`/`contractor`), `season`, `repeatEvery`, `repeatUnit`, `lastDone`, `nextDue`, `estimatedCost`, `personId` |
+| `bill` | Recurring or one-time bill / subscription | `amount`, `due`, `category`, `repeatEvery`, `repeatUnit`, `autopay`, `account`, `payee`, `url`, `lastPaid`, `paid`, `paidAt`, `areaId` |
 | `task` | To-do | `due`, `priority` (low/normal/high), `itemId`, `areaId`, `done`, `doneAt`, optional `repeatEvery`/`repeatUnit` |
 | `event` | Calendar event | `date`, `time`, `location`, `areaId` |
 | `project` | Home project / history | `status` (planned / in progress / done), `roomId`, `date`, `personId`, `materials`, `cost` |

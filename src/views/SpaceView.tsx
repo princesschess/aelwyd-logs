@@ -8,6 +8,9 @@ import { RecordForm } from "../components/Fields";
 import { AgendaList, RecordRow } from "../components/Rows";
 import { Card, PageHead } from "../components/Page";
 import { MonthCalendar } from "./CalendarView";
+import { ItemView } from "./ItemView";
+import { FinancesView } from "./FinancesView";
+import { isPartLow } from "../lib/queries";
 
 interface TabDef {
   id: string;
@@ -18,6 +21,7 @@ interface TabDef {
 const HOME_TABS: TabDef[] = [
   { id: "overview", label: "Overview" },
   { id: "inventory", label: "Inventory", type: "item" },
+  { id: "parts", label: "Parts & supplies", type: "part" },
   { id: "maintenance", label: "Maintenance", type: "maintenance" },
   { id: "calendar", label: "Calendar" },
   { id: "tasks", label: "Tasks", type: "task" },
@@ -35,12 +39,14 @@ const AREA_TABS: TabDef[] = [
   { id: "history", label: "History", type: "log" },
 ];
 
-export function SpaceView({ areaId, tab = "overview", roomId }: { areaId: string; tab?: string; roomId?: string }) {
+export function SpaceView({ areaId, tab = "overview", roomId, itemId }: { areaId: string; tab?: string; roomId?: string; itemId?: string }) {
   const records = useStore((s) => s.data.records);
   const idx = indexRecords(records);
   const area = idx.get(areaId);
   if (!area) return <p className="empty">This space no longer exists.</p>;
+  if (itemId) return <ItemView itemId={itemId} areaId={areaId} />;
   if (roomId) return <RoomView roomId={roomId} />;
+  if (areaId === "area_finances") return <FinancesView areaId={areaId} tab={tab} />;
 
   const isHome = areaId === "area_home";
   const tabs = isHome ? HOME_TABS : AREA_TABS;
@@ -174,7 +180,8 @@ function Overview({ areaId, isHome, mine, setTab }: { areaId: string; isHome: bo
 
 const ADD_TITLES: Partial<Record<TypeId, string>> = {
   item: "Add item",
-  maintenance: "Add maintenance part",
+  part: "Add part or supply",
+  maintenance: "Add maintenance job",
   task: "Add task",
   note: "Add note",
   project: "Add home project",
@@ -232,7 +239,35 @@ function TypeTab({ type, areaId, mine, isHome }: { type: TypeId; areaId: string;
         ) : (
           <div className="list">
             {openTasks.map((r) =>
-              withLogs && r.type === "log" ? (
+              type === "item" && isHome ? (
+                <div className="list-row" key={r.id}>
+                  <span className="kind-icon">📦</span>
+                  <div className="main-col">
+                    <div className="title" onClick={() => go({ page: "space", areaId, itemId: r.id })}>
+                      {r.title}
+                    </div>
+                    <div className="sub">
+                      {r.category ? <span className="chip">{String(r.category)}</span> : null}
+                      {r.brand ? <span className="chip">{String(r.brand)}</span> : null}
+                      {(() => {
+                        const pCount = mine.filter((x) => x.type === "part" && x.itemId === r.id).length;
+                        const lowCount = mine.filter((x) => x.type === "part" && x.itemId === r.id && isPartLow(x)).length;
+                        const mCount = mine.filter((x) => x.type === "maintenance" && x.itemId === r.id).length;
+                        return (
+                          <>
+                            {pCount > 0 && <span className="chip accent">🧩 {pCount} part{pCount === 1 ? "" : "s"}</span>}
+                            {mCount > 0 && <span className="chip">🔧 {mCount} job{mCount === 1 ? "" : "s"}</span>}
+                            {lowCount > 0 && <span className="chip danger">{lowCount} low stock</span>}
+                          </>
+                        );
+                      })()}
+                    </div>
+                  </div>
+                  <button className="btn small" onClick={() => go({ page: "space", areaId, itemId: r.id })}>
+                    Open
+                  </button>
+                </div>
+              ) : withLogs && r.type === "log" ? (
                 <div className="list-row" key={r.id}>
                   <span className="kind-icon">🕘</span>
                   <div className="main-col">

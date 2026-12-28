@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react";
 import type { Rec, SaraData, Settings, TypeId } from "./schema";
 import { emptyData, newId, starterRecords } from "./seed";
-import { persistence } from "./persist";
+import { persistence, type LoadResult, type Platform, detectPlatform } from "./persist";
 import { addInterval, today } from "./dates";
 
 export type SaveStatus = "loading" | "saved" | "saving" | "error";
@@ -12,11 +12,14 @@ interface StoreState {
   error?: string;
   location: string;
   folder?: string;
+  platform: Platform;
+  isDefaultFolder?: boolean;
+  migratedFrom?: string;
   /** Bumped when data was reloaded from outside, so the UI can show a notice. */
   externalReloads: number;
 }
 
-let state: StoreState = { data: emptyData(), status: "loading", location: "", externalReloads: 0 };
+let state: StoreState = { data: emptyData(), status: "loading", location: "", externalReloads: 0, platform: detectPlatform() };
 const listeners = new Set<() => void>();
 let saveTimer: ReturnType<typeof setTimeout> | undefined;
 
@@ -50,7 +53,7 @@ export function normalize(raw: unknown): SaraData {
     records.unshift(...starterRecords().filter((x) => x.id === "area_home"));
   }
   return {
-    app: "sara",
+    app: "aelwyd",
     schemaVersion: 1,
     updatedAt: r.updatedAt || base.updatedAt,
     settings: { ...base.settings, ...(r.settings || {}) },
@@ -76,18 +79,20 @@ function commit(records: Rec[], settings = state.data.settings) {
   scheduleSave();
 }
 
+/** Applies a load result (startup, or after switching data folders). */
+export function applyLoad(res: LoadResult) {
+  const meta = { location: res.location, folder: res.folder, platform: res.platform, isDefaultFolder: res.isDefaultFolder, migratedFrom: res.migratedFrom };
+  if (res.content) {
+    setState({ data: normalize(JSON.parse(res.content)), status: "saved", ...meta });
+  } else {
+    setState({ data: emptyData(), ...meta });
+    scheduleSave();
+  }
+}
+
 export async function initStore() {
   try {
-    const res = await persistence.load();
-    let data: SaraData;
-    if (res.content) {
-      data = normalize(JSON.parse(res.content));
-      setState({ data, status: "saved", location: res.location, folder: res.folder });
-    } else {
-      data = emptyData();
-      setState({ data, location: res.location, folder: res.folder });
-      scheduleSave();
-    }
+    applyLoad(await persistence.load());
   } catch (e) {
     setState({ status: "error", error: `Could not load data: ${e}` });
   }
@@ -109,6 +114,13 @@ export function useStore<T>(select: (s: StoreState) => T): T {
     },
     () => select(state),
   );
+}
+
+/** Writes any pending change immediately (used before switching folders or backing up). */
+export async function flushSave() {
+  clearTimeout(saveTimer);
+  await persistence.save(JSON.stringify(state.data, null, 2));
+  setState({ status: "saved" });
 }
 
 export const getState = () => state;
@@ -175,13 +187,57 @@ function logEntry(title: string, from: Rec, date: string): Rec {
   };
 }
 
-/** Marks a maintenance job done: logs it to the timeline and moves the next due date forward. */
-export function markMaintenanceDone(id: string, date = today()) {
+/** Marks a maintenance job done: logs it to the timeline, rolls nextDue forward, and uses 1 linked consumable part if any. */
+export function markMaintenanceDone(
+  id: string,
+  date = today(),
+  opts: { amount?: number; notes?: string; usePart?: boolean } = {},
+): { partLow?: string } {
   const r = state.data.records.find((x) => x.id === id);
-  if (!r) return;
+  if (!r) return {};
   const next = addInterval(date, Number(r.repeatEvery || 1), String(r.repeatUnit || "months"));
   const updated: Rec = { ...r, lastDone: date, nextDue: next, updatedAt: new Date().toISOString() };
-  commit([...state.data.records.map((x) => (x.id === id ? updated : x)), logEntry(`${r.title}: done`, r, date)]);
+  const log = logEntry(`${r.title}: done`, r, date);
+  if (opts.amount !== undefined) log.amount = opts.amount;
+  else if (r.estimatedCost !== undefined) log.amount = Number(r.estimatedCost);
+  if (r.kind) log.tags = [String(r.kind)];
+  if (opts.notes) log.notes = opts.notes;
+
+  let partLow: string | undefined;
+  const records = state.data.records.map((x) => {
+    if (x.id === id) return updated;
+    if (opts.usePart !== false && r.partId && x.id === r.partId && x.kind === "consumable") {
+      const qty = Math.max(0, Number(x.quantityOnHand || 0) - 1);
+      const reorder = x.reorderAt !== undefined ? Number(x.reorderAt) : 1;
+      if (qty <= reorder) partLow = `${x.title} (${qty} left)`;
+      return { ...x, quantityOnHand: qty, updatedAt: new Date().toISOString() };
+    }
+    return x;
+  });
+  commit([...records, log]);
+  return { partLow };
+}
+
+/** Marks a bill paid: logs the payment and advances the next due date (or closes it if one-time). */
+export function markBillPaid(id: string, date = today(), amount?: number) {
+  const r = state.data.records.find((x) => x.id === id);
+  if (!r) return;
+  const paidAmt = amount !== undefined ? amount : r.amount !== undefined ? Number(r.amount) : undefined;
+  const log = logEntry(`Paid: ${r.title}`, r, date);
+  if (paidAmt !== undefined) log.amount = paidAmt;
+  log.tags = ["bill", ...(r.category ? [String(r.category).toLowerCase()] : [])];
+  let updated: Rec;
+  if (r.repeatEvery && r.repeatUnit) {
+    const from = String(r.due || date);
+    updated = { ...r, lastPaid: date, due: addInterval(from, Number(r.repeatEvery), String(r.repeatUnit)), updatedAt: new Date().toISOString() };
+  } else {
+    updated = { ...r, lastPaid: date, paid: true, paidAt: date, updatedAt: new Date().toISOString() };
+  }
+  commit([...state.data.records.map((x) => (x.id === id ? updated : x)), log]);
+}
+
+export function reopenBill(id: string) {
+  updateRecord(id, { paid: false, paidAt: undefined });
 }
 
 /** Completes a task. Repeating tasks roll forward to their next date instead of closing. */

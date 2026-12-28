@@ -26,7 +26,7 @@ export function Collections({ type = "item", view = "table" }: { type?: TypeId; 
       <PageHead
         eyebrow="All your records"
         title="Collections"
-        desc="Every kind of thing in Sara, in one place. Switch between table, board, cards and calendar."
+        desc="Every kind of thing in The Aelwyd Logs, in one place. Switch between table, board, cards and calendar."
         right={
           <>
             <button className="btn" onClick={() => printDoc({ kind: "collection", type, ids: list.map((r) => r.id), title: def.plural })}>

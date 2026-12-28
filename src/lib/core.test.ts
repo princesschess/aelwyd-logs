@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import { parseCapture, draftToFields } from "./capture";
 import { addInterval } from "./dates";
 import { starterRecords, sampleRecords } from "./seed";
-import { agenda, areaOf, indexRecords } from "./queries";
+import { agenda, areaOf, indexRecords, isPartLow, monthlyBillEstimate } from "./queries";
+import { mergeData, toCSV, toICS } from "./exports";
+import { emptyData } from "./seed";
 import { normalize } from "./store";
 
 const REF = "2026-12-28"; // a Monday
@@ -96,5 +98,46 @@ describe("normalize", () => {
     expect(d.records.find((r) => r.type === "task")?.id).toBeTruthy();
     expect(d.records.some((r) => r.id === "area_home")).toBe(true);
     expect(d.settings.darkTheme).toBe("space");
+  });
+});
+
+describe("bills, parts & exports", () => {
+  it("normalizes recurring bills to monthly equivalents", () => {
+    const idx = indexRecords(records);
+    expect(monthlyBillEstimate(idx.get("bill_internet")!)).toBeCloseTo(75, 2);
+    expect(monthlyBillEstimate(idx.get("bill_home_ins")!)).toBeCloseTo(140, 2);
+    expect(monthlyBillEstimate({ ...idx.get("bill_internet")!, repeatEvery: undefined })).toBe(0);
+  });
+
+  it("detects low-stock consumable parts only", () => {
+    const idx = indexRecords(records);
+    expect(isPartLow(idx.get("part_fridge_filter")!)).toBe(true);
+    expect(isPartLow(idx.get("part_hvac_filter")!)).toBe(false);
+    expect(isPartLow(idx.get("part_furnace_igniter")!)).toBe(false);
+  });
+
+  it("exports ICS with bills, tasks, maintenance and events", () => {
+    const ics = toICS(records);
+    expect(ics).toContain("BEGIN:VCALENDAR");
+    expect(ics).toContain("Replace HVAC filter");
+    expect(ics).toContain("Electric");
+  });
+
+  it("exports CSV with BOM and resolved item names", () => {
+    const csv = toCSV(records, "part");
+    expect(csv.startsWith("\ufeff")).toBe(true);
+    expect(csv).toContain("HVAC air filter");
+    expect(csv).toContain("Furnace");
+  });
+
+  it("merges backups keeping newer edits", () => {
+    const base = emptyData();
+    const older = { id: "t1", type: "task" as const, title: "Old", createdAt: "2026-01-01T00:00:00Z", updatedAt: "2026-01-01T00:00:00Z" };
+    const newer = { ...older, title: "New", updatedAt: "2026-02-01T00:00:00Z" };
+    const extra = { id: "t2", type: "task" as const, title: "Added", createdAt: "2026-02-01T00:00:00Z", updatedAt: "2026-02-01T00:00:00Z" };
+    const res = mergeData({ ...base, records: [older] }, { ...base, records: [newer, extra] });
+    expect(res.added).toBe(1);
+    expect(res.updated).toBe(1);
+    expect(res.data.records.find((r) => r.id === "t1")?.title).toBe("New");
   });
 });

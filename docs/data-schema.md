@@ -23,16 +23,42 @@ Field kinds: `date` = `YYYY-MM-DD`, `time` = `HH:MM`, `money`/`number` = number,
 
 ## `maintenance`: Maintenance 🔧
 
-`title` is shown as "Item or part name".
+`title` is shown as "Maintenance job".
 
 | field | label | kind | notes |
 |---|---|---|---|
 | `itemId` | Parent item | ref | id of a `item` |
+| `kind` | Type of maintenance | select | one of: `replace`, `clean`, `inspect`, `service`, `test`, `flush`, `lubricate`, `other` |
+| `partId` | Linked part / supply | ref | id of a `part` |
+| `performedBy` | Done by | select | one of: `DIY`, `contractor` |
+| `season` | Season | select | one of: `all year`, `spring`, `summer`, `fall`, `winter` |
 | `repeatEvery` | Repeat every | number |  |
 | `repeatUnit` | Repeat unit | select | one of: `days`, `weeks`, `months`, `years` |
-| `lastDone` | Last serviced or replaced | date |  |
+| `lastDone` | Last done | date |  |
 | `nextDue` | Next due date | date | Worked out automatically |
+| `estimatedCost` | Est. cost | money |  |
 | `personId` | Contractor / person | ref | id of a `person` |
+| `areaId` | Life area | ref | id of a `area` |
+| `notes` | Notes | longtext |  |
+
+## `bill`: Bill 💳
+
+`title` is shown as "Bill or subscription".
+
+| field | label | kind | notes |
+|---|---|---|---|
+| `amount` | Amount | money |  |
+| `due` | Next due date | date |  |
+| `category` | Category | select | one of: `Housing`, `Utilities`, `Phone & internet`, `Insurance`, `Subscriptions`, `Debt`, `Taxes`, `Health`, `Other` |
+| `repeatEvery` | Repeat every (blank = one-time) | number |  |
+| `repeatUnit` | Repeat unit | select | one of: `days`, `weeks`, `months`, `years` |
+| `autopay` | Autopay enabled | bool |  |
+| `account` | Paid from (account / card) | text | e.g. Checking, Chase Sapphire |
+| `payee` | Company / payee | text |  |
+| `url` | Payment portal link | url |  |
+| `lastPaid` | Last paid | date |  |
+| `paid` | Paid | bool |  |
+| `paidAt` | Paid on | date |  |
 | `areaId` | Life area | ref | id of a `area` |
 | `notes` | Notes | longtext |  |
 
@@ -63,6 +89,27 @@ Field kinds: `date` = `YYYY-MM-DD`, `time` = `HH:MM`, `money`/`number` = number,
 | `price` | Price | money |  |
 | `warrantyUntil` | Warranty until | date |  |
 | `manualUrl` | Manual link | url |  |
+| `areaId` | Life area | ref | id of a `area` |
+| `notes` | Notes | longtext |  |
+
+## `part`: Part / supply 🧩
+
+`title` is shown as "Part or supply name".
+
+| field | label | kind | notes |
+|---|---|---|---|
+| `itemId` | Belongs to item | ref | id of a `item` |
+| `kind` | Kind | select | one of: `consumable`, `component` |
+| `size` | Size / spec | text | e.g. 16x25x1, MERV 11, AA |
+| `partNumber` | Part / SKU number | text |  |
+| `brand` | Brand | text |  |
+| `quantityOnHand` | Qty on hand | number |  |
+| `reorderAt` | Reorder when at or below | number |  |
+| `unitCost` | Unit cost | money |  |
+| `supplier` | Where to buy | text |  |
+| `buyUrl` | Product link | url |  |
+| `status` | Component status | select | one of: `operational`, `worn`, `replaced`, `missing` |
+| `installedDate` | Installed date | date |  |
 | `areaId` | Life area | ref | id of a `area` |
 | `notes` | Notes | longtext |  |
 

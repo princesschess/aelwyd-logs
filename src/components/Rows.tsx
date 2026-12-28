@@ -1,5 +1,5 @@
 import { TYPES, type Rec } from "../lib/schema";
-import { completeTask, markMaintenanceDone, reopenTask, useStore } from "../lib/store";
+import { completeTask, markBillPaid, markMaintenanceDone, reopenBill, reopenTask, useStore } from "../lib/store";
 import { daysBetween, prettyDate, today } from "../lib/dates";
 import { areaOf, indexRecords, type AgendaEntry } from "../lib/queries";
 import { openRecord, toast } from "../lib/ui";
@@ -44,10 +44,27 @@ export function DoneButton({ rec }: { rec: Rec }) {
         className="check square"
         title="Mark done today"
         onClick={() => {
-          markMaintenanceDone(rec.id);
-          toast(`${rec.title} logged. Next due date updated`);
+          const { partLow } = markMaintenanceDone(rec.id);
+          toast(partLow ? `Logged! Low stock: ${partLow}` : `${rec.title} logged. Next due date updated`);
         }}
       />
+    );
+  }
+  if (rec.type === "bill") {
+    return (
+      <button
+        className={`check square ${rec.paid ? "done" : ""}`}
+        title={rec.paid ? "Mark unpaid" : "Mark paid today"}
+        onClick={() => {
+          if (rec.paid) reopenBill(rec.id);
+          else {
+            markBillPaid(rec.id);
+            toast(rec.repeatEvery ? `Paid. Next due date updated` : `Paid. Added to payment history`);
+          }
+        }}
+      >
+        {rec.paid ? "✓" : ""}
+      </button>
     );
   }
   return null;
@@ -66,7 +83,9 @@ export function AgendaList({ entries, showArea = true }: { entries: AgendaEntry[
             <div className="main-col">
               <div className="title" onClick={() => openRecord(e.rec.id)}>
                 {e.kind === "maintenance" && "🔧 "}
+                {e.kind === "bill" && "💳 "}
                 {e.rec.title}
+                {e.kind === "bill" && e.rec.amount !== undefined ? <span className="muted"> · ${Number(e.rec.amount).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span> : null}
                 {e.rec.time ? <span className="muted"> · {String(e.rec.time)}</span> : null}
               </div>
               <div className="sub">
@@ -76,6 +95,8 @@ export function AgendaList({ entries, showArea = true }: { entries: AgendaEntry[
                   </span>
                 )}
                 {e.rec.itemId ? <ItemChip id={String(e.rec.itemId)} /> : null}
+                {e.kind === "maintenance" && e.rec.kind ? <span className="chip">{String(e.rec.kind)}</span> : null}
+                {e.kind === "bill" && e.rec.autopay ? <span className="chip ok">Autopay</span> : null}
                 {e.rec.priority === "high" && <span className="chip danger">High priority</span>}
                 {e.rec.repeatEvery ? <span className="chip">↻ {repeatText(e.rec.repeatEvery, e.rec.repeatUnit)}</span> : null}
               </div>
@@ -101,16 +122,25 @@ function ItemChip({ id }: { id: string }) {
 /** Generic row for any record type. */
 export function RecordRow({ rec, skip }: { rec: Rec; skip?: string[] }) {
   const def = TYPES[rec.type];
-  const date = rec.type === "maintenance" ? (rec.nextDue as string) : rec.type === "task" && !rec.done ? (rec.due as string) : undefined;
+  const date =
+    rec.type === "maintenance"
+      ? (rec.nextDue as string)
+      : rec.type === "task" && !rec.done
+        ? (rec.due as string)
+        : rec.type === "bill" && !rec.paid
+          ? (rec.due as string)
+          : undefined;
   return (
     <div className="list-row">
-      {rec.type === "task" || rec.type === "maintenance" ? <DoneButton rec={rec} /> : <span className="kind-icon">{String(rec.icon || def.icon)}</span>}
+      {rec.type === "task" || rec.type === "maintenance" || rec.type === "bill" ? <DoneButton rec={rec} /> : <span className="kind-icon">{String(rec.icon || def.icon)}</span>}
       <div className="main-col">
-        <div className="title" onClick={() => openRecord(rec.id)} style={rec.done ? { textDecoration: "line-through", opacity: 0.6 } : undefined}>
+        <div className="title" onClick={() => openRecord(rec.id)} style={rec.done || rec.paid ? { textDecoration: "line-through", opacity: 0.6 } : undefined}>
           {rec.title || <span className="muted">(untitled)</span>}
         </div>
         <div className="sub">
           <SummaryChips rec={rec} skip={["due", "nextDue", ...(skip || [])]} />
+          {rec.type === "bill" && rec.autopay ? <span className="chip ok">Autopay</span> : null}
+          {rec.type === "part" && rec.kind === "consumable" && Number(rec.quantityOnHand ?? 0) <= Number(rec.reorderAt ?? 0) ? <span className="chip danger">Low stock</span> : null}
           {rec.type === "note" && rec.body ? <span className="small muted">{String(rec.body).slice(0, 90)}</span> : null}
         </div>
       </div>

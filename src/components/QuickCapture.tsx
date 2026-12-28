@@ -98,7 +98,7 @@ export function QuickCapture() {
           </div>
         ) : (
           <div className="capture-help">
-            Just type. Sara works out what it is (no AI involved):
+            Just type. The Aelwyd Logs works out what it is (no AI involved):
             <br />
             <code>Replaced filter #furnace $24 yesterday</code> → timeline entry linked to Furnace
             <br />

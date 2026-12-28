@@ -1,7 +1,7 @@
 import { TYPES, type Rec } from "../lib/schema";
 import { addRecord, deleteRecord, updateRecord, useStore } from "../lib/store";
 import { connections, indexRecords } from "../lib/queries";
-import { closeNew, closeRecord, openRecord, printDoc, setEditing, toast, useUI } from "../lib/ui";
+import { closeNew, closeRecord, go, openRecord, printDoc, setEditing, toast, useUI } from "../lib/ui";
 import { persistence } from "../lib/persist";
 import { FieldValue, RecordForm } from "./Fields";
 import { DoneButton } from "./Rows";
@@ -62,6 +62,17 @@ export function RecordDrawer() {
               <button className="btn primary" onClick={() => setEditing(true)}>
                 Edit
               </button>
+              {rec.type === "item" && (
+                <button
+                  className="btn"
+                  onClick={() => {
+                    closeRecord();
+                    go({ page: "space", areaId: String(rec.areaId || "area_home"), itemId: rec.id });
+                  }}
+                >
+                  Open item page
+                </button>
+              )}
               <button className="btn" onClick={() => printDoc({ kind: "record", id: rec.id })}>
                 Print
               </button>

@@ -7,7 +7,7 @@ import { Card, PageHead } from "../components/Page";
 
 interface CalEntry {
   rec: Rec;
-  kind: "task" | "maintenance" | "event" | "project";
+  kind: "task" | "maintenance" | "bill" | "event" | "project";
   date: string;
 }
 
@@ -16,6 +16,7 @@ function entriesFor(records: Rec[]): CalEntry[] {
   for (const r of records) {
     if (r.type === "task" && r.due && !r.done) out.push({ rec: r, kind: "task", date: String(r.due) });
     if (r.type === "maintenance" && r.nextDue) out.push({ rec: r, kind: "maintenance", date: String(r.nextDue) });
+    if (r.type === "bill" && r.due && !r.paid) out.push({ rec: r, kind: "bill", date: String(r.due) });
     if (r.type === "event" && r.date) out.push({ rec: r, kind: "event", date: String(r.date) });
     if (r.type === "project" && r.date) out.push({ rec: r, kind: "project", date: String(r.date) });
   }
@@ -82,7 +83,7 @@ export function MonthCalendar({ records, defaults = {} }: { records: Rec[]; defa
                     openRecord(e.rec.id);
                   }}
                 >
-                  {e.kind === "maintenance" ? "🔧 " : e.kind === "project" ? "🛠 " : e.kind === "task" ? "○ " : ""}
+                  {e.kind === "maintenance" ? "🔧 " : e.kind === "bill" ? "💳 " : e.kind === "project" ? "🛠 " : e.kind === "task" ? "○ " : ""}
                   {e.rec.time ? `${String(e.rec.time)} ` : ""}
                   {e.rec.title}
                 </button>
@@ -95,6 +96,7 @@ export function MonthCalendar({ records, defaults = {} }: { records: Rec[]; defa
       <div className="row wrap small muted" style={{ marginTop: 10, gap: 14 }}>
         <span><span className="cal-ev task" style={{ display: "inline", padding: "1px 6px" }}>○</span> Task</span>
         <span><span className="cal-ev maintenance" style={{ display: "inline", padding: "1px 6px" }}>🔧</span> Maintenance</span>
+        <span><span className="cal-ev bill" style={{ display: "inline", padding: "1px 6px" }}>💳</span> Bill</span>
         <span><span className="cal-ev event" style={{ display: "inline", padding: "1px 6px" }}>●</span> Event</span>
         <span><span className="cal-ev project" style={{ display: "inline", padding: "1px 6px" }}>🛠</span> Project</span>
       </div>

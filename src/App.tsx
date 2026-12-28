@@ -4,7 +4,7 @@ import { agenda, areaOf, areas, indexRecords } from "./lib/queries";
 import { today } from "./lib/dates";
 import { closeCapture, closeNew, closeRecord, getUI, go, openCapture, printDoc, toast, useUI, type Route } from "./lib/ui";
 import { updateSettings } from "./lib/store";
-import { persistence } from "./lib/persist";
+import { MOD, persistence } from "./lib/persist";
 import { Today } from "./views/Today";
 import { Spaces } from "./views/Spaces";
 import { SpaceView } from "./views/SpaceView";
@@ -51,24 +51,29 @@ export default function App() {
   const status = useStore((s) => s.status);
   const error = useStore((s) => s.error);
   const reloads = useStore((s) => s.externalReloads);
+  const migratedFrom = useStore((s) => s.migratedFrom);
   const appearance = useStore((s) => s.data.settings.appearance);
 
   useEffect(() => {
-    if (reloads > 0) toast("Updated from the data file (edited outside Sara)");
+    if (reloads > 0) toast("Updated from the data file (edited outside The Aelwyd Logs)");
   }, [reloads]);
 
   useEffect(() => {
+    if (migratedFrom) toast("Copied your Sara data into The Aelwyd Logs");
+  }, [migratedFrom]);
+
+  useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.metaKey && e.key.toLowerCase() === "k") {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
         openCapture();
-      } else if (e.metaKey && e.key === ",") {
+      } else if ((e.metaKey || e.ctrlKey) && e.key === ",") {
         e.preventDefault();
         go({ page: "settings" });
-      } else if (e.metaKey && e.key.toLowerCase() === "p") {
+      } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "p") {
         e.preventDefault();
         printCurrent();
-      } else if (e.metaKey && /^[1-5]$/.test(e.key)) {
+      } else if ((e.metaKey || e.ctrlKey) && /^[1-5]$/.test(e.key)) {
         e.preventDefault();
         go(NAV[Number(e.key) - 1].route);
       } else if (e.key === "Escape") {
@@ -86,17 +91,17 @@ export default function App() {
   const due = agenda(records).filter((e) => e.overdue || e.date === t);
 
   const statusText =
-    status === "loading" ? "Loading…" : status === "saving" ? "Saving…" : status === "error" ? "Couldn't save" : persistence.kind === "file" ? "Saved on this Mac" : "Saved in browser";
+    status === "loading" ? "Loading…" : status === "saving" ? "Saving…" : status === "error" ? "Couldn't save" : persistence.kind === "file" ? "Saved on this device" : "Saved in browser";
 
   return (
     <>
       <div className="app">
         <aside className="sidebar">
           <div className="brand" data-tauri-drag-region>
-            <span className="brand-mark">S</span> Sara
+            <span className="brand-mark">A</span> The Aelwyd Logs
           </div>
           {NAV.map((n) => (
-            <button key={n.label} className={`nav-item ${route.page === n.route.page ? "active" : ""}`} onClick={() => go(n.route)} title={`⌘${n.key}`}>
+            <button key={n.label} className={`nav-item ${route.page === n.route.page ? "active" : ""}`} onClick={() => go(n.route)} title={`${MOD}${n.key}`}>
               <span className="emoji">{n.icon}</span>
               {n.label}
               {n.route.page === "today" && due.length > 0 && <span className="badge warn">{due.length}</span>}
@@ -123,7 +128,7 @@ export default function App() {
         <div className="main">
           <div className="topbar" data-tauri-drag-region>
             <button className="quick-btn" onClick={() => openCapture()}>
-              <span>＋</span> Quick add… <kbd>⌘K</kbd>
+              <span>＋</span> Quick add… <kbd>{MOD}K</kbd>
             </button>
             <span className="status-pill" title={error || ""}>
               <span className={`status-dot ${status === "saving" ? "saving" : status === "error" ? "error" : ""}`} />
@@ -134,7 +139,7 @@ export default function App() {
           <main className="content">
             {route.page === "today" && <Today />}
             {route.page === "spaces" && <Spaces />}
-            {route.page === "space" && <SpaceView key={route.areaId + (route.roomId || "")} areaId={route.areaId} tab={route.tab} roomId={route.roomId} />}
+            {route.page === "space" && <SpaceView key={route.areaId + (route.roomId || "") + (route.itemId || "")} areaId={route.areaId} tab={route.tab} roomId={route.roomId} itemId={route.itemId} />}
             {route.page === "calendar" && <CalendarPage />}
             {route.page === "timeline" && <Timeline />}
             {route.page === "collections" && <Collections type={route.type} view={route.view} />}

@@ -50,7 +50,7 @@ export function PrintRoot() {
 function Header({ title, sub }: { title: string; sub?: string }) {
   return (
     <header className="p-head">
-      <div className="p-brand">Sara · {longDate(today())}</div>
+      <div className="p-brand">The Aelwyd Logs · {longDate(today())}</div>
       <h1>{title}</h1>
       {sub && <p>{sub}</p>}
     </header>

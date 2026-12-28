@@ -5,7 +5,7 @@ import type { TypeId } from "./schema";
 export type Route =
   | { page: "today" }
   | { page: "spaces" }
-  | { page: "space"; areaId: string; tab?: string; roomId?: string }
+  | { page: "space"; areaId: string; tab?: string; roomId?: string; itemId?: string }
   | { page: "calendar" }
   | { page: "timeline" }
   | { page: "collections"; type?: TypeId; view?: string }

@@ -172,7 +172,14 @@ export function RecordForm({
   const def = TYPES[type];
   const [values, setValues] = useState<Partial<Rec>>(() => withDefaults(type, initial));
   const set = (k: string, v: unknown) => setValues((p) => ({ ...p, [k]: v }));
-  const fields = def.fields.filter((f) => !hidden.includes(f.key) && (showAdvanced || !f.advanced));
+  const fields = def.fields.filter((f) => {
+    if (hidden.includes(f.key) || (!showAdvanced && f.advanced)) return false;
+    if (type === "part") {
+      if (values.kind === "consumable" && (f.key === "status" || f.key === "installedDate")) return false;
+      if (values.kind === "component" && (f.key === "quantityOnHand" || f.key === "reorderAt")) return false;
+    }
+    return true;
+  });
 
   // Live preview of the computed next-due date for maintenance.
   const computedDue = useMemo(() => {
@@ -222,7 +229,9 @@ export function RecordForm({
 
 function withDefaults(type: TypeId, initial: Partial<Rec>): Partial<Rec> {
   const base: Partial<Rec> = {};
-  if (type === "maintenance") Object.assign(base, { repeatEvery: 3, repeatUnit: "months" });
+  if (type === "maintenance") Object.assign(base, { kind: "replace", performedBy: "DIY", season: "all year", repeatEvery: 3, repeatUnit: "months" });
+  if (type === "part") Object.assign(base, { kind: "consumable", quantityOnHand: 1, reorderAt: 0 });
+  if (type === "bill") Object.assign(base, { repeatEvery: 1, repeatUnit: "months", category: "Utilities" });
   if (type === "task") Object.assign(base, { priority: "normal" });
   if (type === "project") Object.assign(base, { status: "done" });
   return { ...base, ...initial };
