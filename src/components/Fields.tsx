@@ -71,6 +71,12 @@ export function SummaryChips({ rec, skip = [] }: { rec: Rec; skip?: string[] }) 
 function FieldInput({ field, value, onChange, type }: { field: FieldDef; value: unknown; onChange: (v: unknown) => void; type: TypeId }) {
   const records = useStore((s) => s.data.records);
   const v = value === undefined || value === null ? "" : value;
+  if (type === "recipe" && field.key === "ingredients") {
+    return <LineListEditor value={String(v)} onChange={onChange} kind="ingredients" />;
+  }
+  if (type === "recipe" && field.key === "steps") {
+    return <LineListEditor value={String(v)} onChange={onChange} kind="steps" />;
+  }
   switch (field.kind) {
     case "longtext":
       return <textarea className="input" value={String(v)} placeholder={field.placeholder} onChange={(e) => onChange(e.target.value)} />;
@@ -148,6 +154,140 @@ function FieldInput({ field, value, onChange, type }: { field: FieldDef; value: 
   }
 }
 
+function LineListEditor({ value, onChange, kind }: { value: string; onChange: (v: unknown) => void; kind: "ingredients" | "steps" }) {
+  const isSteps = kind === "steps";
+  const [pasting, setPasting] = useState(false);
+  const [pasteText, setPasteText] = useState("");
+  const lines = value ? value.split(/\r?\n/) : [];
+  const items = lines.length ? lines : [""];
+
+  const emit = (next: string[]) => {
+    const cleaned = next.filter((l, i) => l.trim() !== "" || i < next.length - 1);
+    onChange(cleaned.some((l) => l.trim()) ? next.join("\n") : undefined);
+  };
+
+  const updateAt = (i: number, text: string) => {
+    const next = [...items];
+    next[i] = text;
+    emit(next);
+  };
+
+  const addAfter = (i: number) => {
+    const next = [...items];
+    next.splice(i + 1, 0, "");
+    emit(next);
+  };
+
+  const removeAt = (i: number) => {
+    const next = items.filter((_, idx) => idx !== i);
+    emit(next.length ? next : [""]);
+  };
+
+  const move = (i: number, dir: -1 | 1) => {
+    const j = i + dir;
+    if (j < 0 || j >= items.length) return;
+    const next = [...items];
+    [next[i], next[j]] = [next[j], next[i]];
+    emit(next);
+  };
+
+  const applyPaste = () => {
+    const parsed = pasteText
+      .split(/\r?\n/)
+      .map((l) => l.replace(/^[-*•]\s*|^\d+[.)]\s*/, "").trim())
+      .filter(Boolean);
+    if (parsed.length) {
+      const existing = items.filter((l) => l.trim());
+      emit([...existing, ...parsed]);
+    }
+    setPasteText("");
+    setPasting(false);
+  };
+
+  return (
+    <div className="stack" style={{ gap: 6 }}>
+      {items.map((line, i) => (
+        <div key={i} className="row" style={{ gap: 6, alignItems: "flex-start" }}>
+          <span
+            className="small muted"
+            style={{
+              minWidth: 20,
+              paddingTop: 10,
+              textAlign: "right",
+              fontVariantNumeric: "tabular-nums",
+              fontWeight: isSteps ? 600 : 400,
+            }}
+          >
+            {isSteps ? `${i + 1}.` : "•"}
+          </span>
+          {isSteps ? (
+            <textarea
+              className="input"
+              rows={2}
+              style={{ minHeight: 42, padding: "8px 10px", flex: 1 }}
+              value={line}
+              placeholder={`Step ${i + 1}…`}
+              onChange={(e) => updateAt(i, e.target.value)}
+            />
+          ) : (
+            <input
+              className="input"
+              style={{ padding: "8px 10px", flex: 1 }}
+              value={line}
+              placeholder="e.g. 2 cups flour, sifted"
+              onChange={(e) => updateAt(i, e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  addAfter(i);
+                }
+              }}
+            />
+          )}
+          <div className="row" style={{ gap: 2, paddingTop: 4 }}>
+            {isSteps && (
+              <>
+                <button type="button" className="btn ghost small" style={{ padding: "4px 5px" }} disabled={i === 0} onClick={() => move(i, -1)} title="Move up">
+                  ↑
+                </button>
+                <button type="button" className="btn ghost small" style={{ padding: "4px 5px" }} disabled={i === items.length - 1} onClick={() => move(i, 1)} title="Move down">
+                  ↓
+                </button>
+              </>
+            )}
+            <button type="button" className="btn ghost small" style={{ padding: "4px 6px" }} onClick={() => removeAt(i)} title="Remove">
+              ✕
+            </button>
+          </div>
+        </div>
+      ))}
+      <div className="row wrap" style={{ gap: 6, marginTop: 2 }}>
+        <button type="button" className="btn small" onClick={() => emit([...items, ""])}>
+          + Add {isSteps ? "step" : "ingredient"}
+        </button>
+        <button type="button" className="btn ghost small" onClick={() => setPasting(!pasting)}>
+          {pasting ? "Cancel paste" : `Paste ${isSteps ? "steps" : "list"}…`}
+        </button>
+      </div>
+      {pasting && (
+        <div className="stack" style={{ gap: 6, padding: 8, borderRadius: "var(--radius-sm)", background: "var(--surface-2)" }}>
+          <textarea
+            className="input"
+            rows={4}
+            placeholder={`Paste one ${isSteps ? "step" : "ingredient"} per line…`}
+            value={pasteText}
+            onChange={(e) => setPasteText(e.target.value)}
+            autoFocus
+          />
+          <button type="button" className="btn primary small" style={{ alignSelf: "flex-start" }} onClick={applyPaste}>
+            Add lines
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
 /**
  * Form for adding or editing a record of any type.
  * `hidden` keys are set from context (e.g. areaId when inside a space) and not shown.
@@ -190,7 +330,20 @@ export function RecordForm({
   function submit(e: FormEvent) {
     e.preventDefault();
     if (!String(values.title || "").trim()) return;
-    onSubmit(values);
+    const cleaned = { ...values };
+    if (type === "recipe") {
+      for (const k of ["ingredients", "steps"] as const) {
+        if (typeof cleaned[k] === "string") {
+          const out = String(cleaned[k])
+            .split(/\r?\n/)
+            .map((l) => l.trim())
+            .filter(Boolean)
+            .join("\n");
+          cleaned[k] = out || undefined;
+        }
+      }
+    }
+    onSubmit(cleaned);
     if (!onCancel) setValues(withDefaults(type, initial));
   }
 
