@@ -98,7 +98,7 @@ export default function App() {
       <div className="app">
         <aside className="sidebar">
           <div className="brand" data-tauri-drag-region>
-            <span className="brand-mark">A</span> The Aelwyd Logs
+            <img className="brand-mark" src="/icon.png" alt="" style={{ objectFit: "cover", padding: 0 }} /> The Aelwyd Logs
           </div>
           {NAV.map((n) => (
             <button key={n.label} className={`nav-item ${route.page === n.route.page ? "active" : ""}`} onClick={() => go(n.route)} title={`${MOD}${n.key}`}>
